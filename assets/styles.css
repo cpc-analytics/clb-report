@@ -532,6 +532,83 @@ a.me-tile.pending:hover {
   border-bottom: 1px solid var(--line);
 }
 
+/* Section tabs: stick under the site header (its top is set by the page script), the open tab in
+   brand blue and underlined; scroll sideways on narrow screens rather than wrapping */
+.me-secnav {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin: 8px 0 0;
+  padding: 8px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.82rem;
+  scrollbar-width: none;
+}
+
+.me-secnav::-webkit-scrollbar { display: none; }
+
+.me-secnav a {
+  color: var(--fg-weaker);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
+}
+
+.me-secnav a + a::before {
+  content: "\00B7";
+  display: inline-block;
+  padding: 0 10px;
+  color: var(--fg-weakest);
+}
+
+.me-secnav a:hover { color: var(--brand-stronger); }
+
+.me-secnav a.active {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+
+/* sections of the tabs not open; every section shows when printed */
+.me-report .me-tab-hidden { display: none; }
+
+/* Jumps (tiles, calculation links) stop below the site header and the tabs */
+.me-report section,
+.me-report h2,
+.me-report #me-summary,
+.me-report .me-kpi,
+.me-report .me-details {
+  scroll-margin-top: 110px;
+}
+
+/* "Back to summary" at the right of each section title */
+.me-report h2 .me-top-link {
+  float: right;
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand);
+  text-decoration: none;
+}
+
+.me-report h2 .me-top-link:hover { text-decoration: underline; }
+
+/* "How it's calculated" at the end of each section: the items of its KPIs, closed by default */
+.me-report .me-calc {
+  margin-top: 28px;
+}
+
+.me-report .me-calc h3 {
+  font-size: 1rem;
+  color: var(--fg-weaker);
+  margin: 0 0 6px;
+}
+
 /* One panel per KPI, framed like the report's tables */
 .me-kpi {
   position: relative;
@@ -559,8 +636,148 @@ a.me-tile.pending:hover {
 .me-kpi h3 {
   font-size: 1.2rem;
   margin: 0 0 6px;
-  padding-right: 180px;
   color: var(--brand-stronger);
+}
+
+/* room for the status chip, on panels that have one */
+.me-kpi:has(.me-kpi-status) h3 {
+  padding-right: 180px;
+}
+
+/* Line under a KPI's name: "Source: Discourse · Quarterly" in quiet text, and a link to how the
+   KPI is calculated */
+.me-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  margin: -2px 0 0;
+  font-size: 0.78rem;
+  color: var(--fg-weaker);
+}
+
+.me-calc-link {
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.me-calc-link::after { content: " \2193"; }
+
+.me-calc-link:hover { text-decoration: underline; }
+
+/* Overarching panels: one row of cells with the same structure (small label, value, note), the KPI
+   first and larger, thin dividers between; rules above and below */
+.me-strip {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 12px;
+  margin: 14px 0 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.me-cell {
+  flex: 1 1 0;
+  min-width: 150px;
+  padding: 0 18px;
+  border-left: 1px solid var(--line);
+}
+
+.me-cell:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.me-cell-main { flex-grow: 1.4; }
+
+.me-cell-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--fg-weaker);
+}
+
+.me-cell-value {
+  margin-top: 2px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--brand-stronger);
+}
+
+.me-cell-main .me-cell-value {
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+
+/* a word value ("Not measured yet") stays at the normal size, even as the KPI */
+.me-cell-main.me-cell-text .me-cell-value {
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.me-cell-note {
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--fg-weaker);
+}
+
+/* Status dot in the target cell: brand blue when met, amber (cat0) when not, grey otherwise */
+.me-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--fg-weakest);
+}
+
+.me-dot.good { background: var(--brand); }
+.me-dot.bad  { background: #f4a81d; }
+
+.me-cell-note.me-cell-status {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Back from an item of the calculation details to its panel */
+.me-details .me-back {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--brand);
+  text-decoration: none;
+}
+
+/* The framework's full definition of a KPI, in the calculation details: label column, then text */
+.me-definition {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.28fr) minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+}
+
+.me-definition dt {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-stronger);
+  padding-top: 2px;
+}
+
+.me-definition dd {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .me-cell { flex-basis: 100%; padding-left: 0; border-left: 0; }
+  .me-definition { grid-template-columns: minmax(0, 1fr); }
+  .me-definition dd { margin-bottom: 6px; }
 }
 
 /* Key figures: one style for every figure (label like a table header, value, note) */
@@ -670,6 +887,11 @@ a.me-tile.pending:hover {
   body:has(.me-report) footer,
   body:has(.me-report) .me-no-print {
     display: none !important;
+  }
+
+  /* every tab's section prints */
+  .me-report .me-tab-hidden {
+    display: block !important;
   }
 
   /* one full-width column, with the page margins as padding on every printed page */
