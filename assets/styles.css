@@ -90,59 +90,82 @@ a:hover {
 
 
 /* --- KPI cards (main page) and count cards (Communities page) --- */
-/* Box styling */
+/* Cards fill their grid cell: three per row, two on screens under 1,200 px, one on phones */
 .stats-box {
   background-color: var(--brand) !important;
-  color: white !important;                /* white text */
+  color: white !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: center !important;    /* vertical centering */
-  align-items: center !important;        /* horizontal centering */
+  justify-content: center !important;
+  align-items: center !important;
   text-align: center !important;
-  padding: 10px !important;
+  padding: 12px 16px !important;
   border-radius: var(--radius) !important;
-  width: 250px !important;               /* fixed width */
-  height: 100px !important;              /* fixed height */
-  font-size: 16px !important;
-  flex: none !important;                  /* prevent stretching */
+  min-height: 112px;
+  height: 100%;
   box-sizing: border-box;
   cursor: pointer;
 }
 
-/* Labels and numbers */
+a:hover > .stats-box {
+  background-color: var(--brand-stronger) !important;
+}
+
+/* Label, value, and a short line under the value (unreported KPIs) */
 .stats-label {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   font-size: 14px !important;
 }
 
 .stats-number {
-  font-size: 24px !important;
+  font-size: 28px !important;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .stats-number-green {
-  color: var(--kpi-met) !important;
+  color: var(--kpi-met) !important;   /* target met */
 }
 
 .stats-number-white {
   color: white !important;
 }
 
-/* Containers */
+.stats-status {
+  margin-top: 4px;
+  font-size: 13px !important;
+}
+
+.stats-grid,
 .stats-container {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   margin-top: 20px;
   margin-bottom: 40px;
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 250px);
-  gap: 20px;
-  justify-content: center;
-  margin-top: 20px;
-  margin-bottom: 40px;
+/* The two headline cards: centered, each as wide as a KPI card */
+.stats-container {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: calc((100% - 32px) * 2 / 3 + 16px);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.stats-grid > a,
+.stats-container > a {
+  display: block;
+}
+
+@media (max-width: 1199.98px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-container { width: 100%; }
+}
+
+@media (max-width: 479.98px) {
+  .stats-grid,
+  .stats-container { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Tooltip styling */
@@ -297,4 +320,11 @@ a:hover {
   font-size: 0.78rem;
   font-weight: 600;
   text-align: center;
+}
+
+/* Short note under a table */
+.collab-note {
+  font-size: 0.75rem;
+  color: var(--fg-weaker);
+  margin: -16px 0 28px;
 }

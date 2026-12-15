@@ -10,17 +10,82 @@ source(here::here("R", "setup.R"), echo = FALSE)
 source(here::here("R", "config.R"), echo = FALSE)
 source(here::here("R", "metrics.R"), echo = FALSE)
 source(here::here("R", "survey.R"), echo = FALSE)
+source(here::here("R", "me-survey.R"), echo = FALSE)
+source(here::here("R", "me-charts.R"), echo = FALSE)
 
-# One tab per round below. Round ids are set in config.R.
+# One tab per round below, newest first. Pulse round ids are set in config.R; M&E survey editions
+# are found from their files (data/clean/survey/me-survey-<YY>H<N>.csv).
 jun <- survey_results[["2025-06"]]
 dec <- survey_results[["2025-12"]]
+me_responses <- read_me_surveys()
+me_summary   <- me_survey_summary(me_responses)
+me_editions  <- if (is.null(me_summary)) character(0) else rev(me_summary$edition)
 ```
 
-### Community Pulse Survey
+```{r}
+#| label: survey-availability
+#| results: asis
+if (is.null(jun) || is.null(dec)) {
+  cat("### Community Pulse Survey\n\nSurvey results are not available in this environment yet ",
+      "(no survey export found in `data/raw/survey/`).")
+  knitr::knit_exit()
+}
+```
 
-The **Community Pulse Survey** is circulated periodically with four short questions to gauge member sentiment and the value Collaboratory provides. Select a tab below to view results from each round.
+### Member Survey
+
+Collaboratory surveys its members about twice a year. The 2025 rounds were the **Community Pulse Survey**, with four short questions on satisfaction and the value of Collaboratory. From the second half of 2026, the survey follows the M&E framework and asks other questions. Select a tab to see each round, newest first.
 
 ::: {.panel-tabset}
+
+```{r}
+#| label: me-survey-tabs
+#| results: asis
+#| fig-height: 1.6
+for (e in me_editions) me_edition_tab(me_responses, me_summary, e)
+```
+
+## December 2025
+
+**`r dec$n` responses** received: `r dec$languages`.
+
+Collaboratory's **Net Promoter Score: `r dec$nps_score`** — Promoters (`r dec$promoters`%), Passives (`r dec$passives`%), Detractors (`r dec$detractors`%).
+
+#### Member Satisfaction
+
+```{r}
+#| label: satisfaction-chart-2025-12
+#| fig-height: 4
+ggplot(dec$satisfaction, aes(x = Satisfaction, y = pct)) +
+  geom_bar(stat = "identity", width = 0.6, fill = collab$brand) +
+  geom_text(aes(label = paste0(round(pct, 1), "%")),
+            hjust = -0.1, size = collab_size$label) +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(scale = 1),
+                     expand = expansion(mult = c(0, 0.1))) +
+  labs(title = "Member Satisfaction", x = "", y = "") +
+  theme_collab_hbar()
+```
+
+#### Collaboratory Value
+
+```{r}
+#| label: value-chart-2025-12
+#| fig-height: 4
+ggplot(dec$value, aes(x = Question, y = pct_signed, fill = Response)) +
+  geom_bar(stat = "identity", width = 0.6) +
+  coord_flip() +
+  scale_fill_manual(values = custom_palette, name = "") +
+  scale_y_continuous(labels = function(x) paste0(abs(x), "%"),
+                     expand = expansion(mult = c(0.1, 0.1))) +
+  scale_x_discrete(labels = question_labels) +
+  labs(
+    title = "Have the following Collaboratory offerings added value to your work?",
+    x = "", y = ""
+  ) +
+  theme_collab_hbar("bottom")
+```
+
 
 ## June 2025
 
@@ -65,60 +130,33 @@ ggplot(jun$value, aes(x = Question, y = pct_signed, fill = Response)) +
   theme_collab_hbar("bottom")
 ```
 
-
-## December 2025
-
-**`r dec$n` responses** received: `r dec$languages`.
-
-Collaboratory's **Net Promoter Score: `r dec$nps_score`** — Promoters (`r dec$promoters`%), Passives (`r dec$passives`%), Detractors (`r dec$detractors`%).
-
-#### Member Satisfaction
-
-```{r}
-#| label: satisfaction-chart-2025-12
-#| fig-height: 4
-ggplot(dec$satisfaction, aes(x = Satisfaction, y = pct)) +
-  geom_bar(stat = "identity", width = 0.6, fill = collab$brand) +
-  geom_text(aes(label = paste0(round(pct, 1), "%")),
-            hjust = -0.1, size = collab_size$label) +
-  coord_flip() +
-  scale_y_continuous(labels = scales::percent_format(scale = 1),
-                     expand = expansion(mult = c(0, 0.1))) +
-  labs(title = "Member Satisfaction", x = "", y = "") +
-  theme_collab_hbar()
-```
-
-#### Collaboratory Value
-
-```{r}
-#| label: value-chart-2025-12
-#| fig-height: 4
-ggplot(dec$value, aes(x = Question, y = pct_signed, fill = Response)) +
-  geom_bar(stat = "identity", width = 0.6) +
-  coord_flip() +
-  scale_fill_manual(values = custom_palette, name = "") +
-  scale_y_continuous(labels = function(x) paste0(abs(x), "%"),
-                     expand = expansion(mult = c(0.1, 0.1))) +
-  scale_x_discrete(labels = question_labels) +
-  labs(
-    title = "Have the following Collaboratory offerings added value to your work?",
-    x = "", y = ""
-  ) +
-  theme_collab_hbar("bottom")
-```
-
 :::
 
 ### Trends at a Glance
 
-A directional comparison between the two survey rounds. Note: the rounds had different sample sizes (`r dec$n` in `r dec$label` vs `r jun$n` in `r jun$label`), so shifts should be interpreted as indicative rather than definitive.
+A comparison between survey rounds. The number of responses differs from round to round, so shifts are indicative.
 
-::: {.collab-table}
-
-| Metric | `r jun$label` | `r dec$label` | Direction |
-|:-------|----------:|--------------:|:---------:|
-| Net Promoter Score | `r jun$nps_score` | `r dec$nps_score` | `r trend_html(dec$nps_score, jun$nps_score)` |
-| Positive Satisfaction | `r round(jun$sat_positive, 1)`% | `r round(dec$sat_positive, 1)`% | `r trend_html(dec$sat_positive, jun$sat_positive)` |
-| Responses | `r jun$n` | `r dec$n` | `r trend_html(dec$n, jun$n, cfg$trend_threshold_count)` |
-
-:::
+```{r}
+#| label: survey-trends
+#| results: asis
+rounds <- list(list(label = jun$label, nps = jun$nps_score, sat = paste0(round(jun$sat_positive, 1), "%"), n = jun$n),
+               list(label = dec$label, nps = dec$nps_score, sat = paste0(round(dec$sat_positive, 1), "%"), n = dec$n))
+for (e in rev(me_editions)) {
+  s <- me_summary[me_summary$edition == e, ]
+  rounds[[length(rounds) + 1]] <- list(label = me_edition_tab_label(me_responses, e), nps = round(s$nps),
+                                       sat = "n/a", n = s$responses)
+}
+row <- function(name, key) paste0("| ", name, " | ", paste(vapply(rounds, function(r) as.character(r[[key]]), ""), collapse = " | "), " |")
+cat("::: {.collab-table}\n\n")
+cat("| Metric | ", paste(vapply(rounds, `[[`, "", "label"), collapse = " | "), " |\n", sep = "")
+cat("|:-------|", strrep("--------:|", length(rounds)), "\n", sep = "")
+cat(row("Net Promoter Score", "nps"), "\n")
+cat(row("Positive Satisfaction", "sat"), "\n")
+cat(row("Responses", "n"), "\n\n")
+cat(":::\n\n")
+if (length(me_editions) > 0) {
+  cat("The Community Pulse Survey asked how likely members were to recommend Collaboratory on a five-point",
+      "scale; the M&E survey uses the standard 0\u201310 Net Promoter Score, so the two scores are not directly",
+      "comparable. The M&E survey does not ask about satisfaction (n/a).\n")
+}
+```

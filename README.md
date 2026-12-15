@@ -6,12 +6,13 @@ Web report on the Collaboratory community platform (WHO Hub for Pandemic and Epi
 
 ```bash
 Rscript scripts/install-packages.R      # once
-Rscript scripts/ingest-data.R           # after saving a new export in data/raw/
+Rscript scripts/github-stats.R          # GitHub counts
+Rscript scripts/ingest-data.R           # after downloading the three forum queries
 quarto render
 quarto publish gh-pages
 ```
 
-The export is saved as `data/raw/users-YYYY-MM-DD.csv`. Details for every input are in [guides/workflow.md](guides/workflow.md).
+The forum query downloads go in `data/forum-stats/`. Details for every input are in [guides/workflow.md](guides/workflow.md).
 
 ## Folders
 

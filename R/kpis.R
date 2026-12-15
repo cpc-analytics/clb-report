@@ -1,47 +1,45 @@
-# KPI series across all weekly snapshots. Requires load-data.R.
+# KPI series from the kpi-history query (queries/kpi-history.sql). Requires load-data.R.
 # Defines:
-#   kpi_weekly             active members per snapshot
-#   monthly_posters_kpi    posting activity per snapshot
-#   engagement_weekly      engagement levels per snapshot (counts and shares)
-#   retention_latest       long-term retention at the latest snapshot
-#   institutions           distinct e-mail domains and WHO share at the latest snapshot
+#   kpi_weekly             active members per week
+#   monthly_posters_kpi    posting activity per week
+#   engagement_weekly      engagement levels per week (counts and shares)
+#   retention_latest       long-term retention at the latest date
+#   institutions           institutions (e-mail domains, personal mail left out) and WHO share, latest date of the history
 #   latest_kpi             latest value of each KPI, in percent
 
-if (!exists("snapshots_index")) source(here::here("R", "load-data.R"))
+if (!exists("kpi_history")) source(here::here("R", "load-data.R"))
 
-all_snapshots <- snapshots_index$file %>%
-  setNames(as.character(snapshots_index$date)) %>%
-  lapply(read_snapshot)
+weekly <- history_wide(kpi_history) %>%
+  filter(as.integer(history_date - date) %% 7 == 0)   # the weekly dates, not the monthly comparison
 
 # ---- Active members --------------------------------------------------------
-kpi_weekly <- bind_rows(lapply(names(all_snapshots), function(d) {
-  s <- active_share(all_snapshots[[d]], as.Date(d))
-  tibble(week = as.Date(d), active_count = s$active, total_user_count = s$total,
-         prop_active = s$share)
-})) %>%
-  mutate(kpi_met = prop_active >= cfg$target_active)
+kpi_weekly <- weekly %>%
+  transmute(week = date, active_count = active, total_user_count = members,
+            prop_active = active / members, kpi_met = prop_active >= cfg$target_active)
 
 # ---- Posting activity ------------------------------------------------------
-monthly_posters_kpi <- bind_rows(lapply(names(all_snapshots), function(d) {
-  s <- posting_share(all_snapshots[[d]], as.Date(d))
-  tibble(week = as.Date(d), active_posters = s$posted, total_users = s$total,
-         prop_active_posters = s$share)
-}))
+monthly_posters_kpi <- weekly %>%
+  transmute(week = date, active_posters = posting, total_users = members,
+            prop_active_posters = posting / members)
 
 # ---- Engagement levels -----------------------------------------------------
-engagement_weekly <- bind_rows(lapply(names(all_snapshots), function(d) {
-  count_levels(engagement_group(all_snapshots[[d]], as.Date(d)), engagement_levels) %>%
-    mutate(week = as.Date(d), share = n / sum(n)) %>%
+engagement_weekly <- bind_rows(lapply(seq_len(nrow(weekly)), function(i) {
+  history_levels(weekly[i, ], "engaged_", engagement_levels) %>%
+    mutate(week = weekly$date[i], share = n / sum(n)) %>%
     rename(users = n)
 }))
 
-# ---- Long-term retention (latest snapshot) ---------------------------------
-retention_latest <- calc_retention(all_snapshots, snapshot_date, data1$id)
+# ---- Long-term retention (latest date) -------------------------------------
+# No row when no account is old enough yet: the page then shows a note
+ret <- kpi_history %>% filter(population == "all", measure %in% c("retention_base", "retained"))
+ret_value <- function(m) if (any(ret$measure == m)) ret$value[ret$measure == m][1] else NA_real_
+retention_latest <- tibble(total = ret_value("retention_base"), retained = ret_value("retained")) %>%
+  mutate(share = if_else(!is.na(total) & total > 0, retained / total, NA_real_))
 
-# ---- Institutions (latest snapshot) ----------------------------------------
-institutions        <- institution_summary(data1)
-unique_domain_count <- institutions$unique_domains
-institutions_label  <- format_institutions(unique_domain_count)
+# ---- Institutions (latest date of the history) ------------------------------
+institutions        <- institution_summary(today_domains)
+institution_count   <- institutions$institutions
+institutions_label  <- format_institutions(institution_count)
 
 # Latest values, as percentages
 latest_kpi <- list(

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Refuses to push commits that contain files which must stay on this machine.
 
-blocked='^(\.cleanup-log\.md|\.claude/|data/|reports/|docs/)|\.(csv|tsv|rds|rda|RData|xlsx|xls|zip)$|(^|/)\.(Renviron|env)$'
+blocked='^(\.claude/|data/|reports/|docs/)|\.(csv|tsv|rds|rda|RData|xlsx|xls|zip)$|(^|/)\.(Renviron|env)$'
 zero=0000000000000000000000000000000000000000
 
 while read -r local_ref local_sha remote_ref remote_sha; do

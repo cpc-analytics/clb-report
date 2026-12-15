@@ -1,6 +1,6 @@
 project:
   type: website
-  output-dir: docs  
+  output-dir: docs
   render:
     - index.qmd
     - "pages/*.qmd"
@@ -10,6 +10,11 @@ project:
 
 website:
   title: ""
+  # Pages in progress: shown by `quarto preview`, left empty and unlinked by `quarto render`
+  # and `quarto publish`. Remove a page from this list to publish it.
+  drafts:
+    - pages/me.qmd
+  draft-mode: gone
   navbar:
     logo: assets/collab-logo.png
     left:
@@ -25,6 +30,8 @@ website:
         text: Communities & Connectivity
       - href: pages/survey.qmd
         text: Survey Results
+      - href: pages/me.qmd
+        text: M&E
 
 
 execute:
@@ -42,5 +49,10 @@ format:
     css: assets/styles.css
     toc: true
     toc-location: left
+    # Text column up to 1,000 px (Quarto's default is 800), narrower side margins (default 250 px:
+    # the left one holds the page contents, the right one is unused). Charts and tables scale with it.
+    grid:
+      body-width: 1000px
+      margin-width: 200px
     fig-align: left
     fig-width: 10

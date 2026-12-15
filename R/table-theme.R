@@ -58,12 +58,21 @@ collab_gt_css <- paste0("
   .gt_table td:not(:first-child) {
     width: 124px;
   }
+  .gt_table {
+    font-size: 0.82rem !important;
+    font-variant-numeric: tabular-nums;
+  }
   .gt_col_heading {
     letter-spacing: 0.04em;
     vertical-align: middle !important;
   }
   .gt_row {
     vertical-align: middle !important;
+    font-size: inherit !important;
+    line-height: 1.3;
+  }
+  .gt_table tbody tr:hover td {
+    background-color: var(--bg-weaker) !important;
   }
   .gt_table.table-striped > tbody > tr:nth-of-type(odd) > *,
   .gt_table > :not(caption) > * > * {
@@ -76,8 +85,9 @@ collab_gt_css <- paste0("
 collab_gt_theme <- function(tbl) {
   tbl %>%
     tab_options(
-      table.font.size                   = px(13),
+      table.font.size                   = "0.82rem",
       table.width                       = pct(100),
+      container.padding.y               = px(0),   # gt adds 10px above and below by default
       table.font.names                  = "Noto Sans, sans-serif",
       table.align                       = "left",
       table.border.top.style            = "none",
@@ -95,7 +105,7 @@ collab_gt_theme <- function(tbl) {
       table_body.hlines.style           = "solid",
       table_body.hlines.color           = collab$line,
       row.striping.include_table_body   = FALSE,
-      data_row.padding                  = px(10),
+      data_row.padding                  = px(11),
       data_row.padding.horizontal       = px(16),
       footnotes.border.bottom.style     = "none",
       footnotes.border.lr.style         = "none",
@@ -105,7 +115,7 @@ collab_gt_theme <- function(tbl) {
       source_notes.font.size            = px(13)
     ) %>%
     tab_style(
-      style = cell_text(color = collab$brand_stronger, size = px(11), weight = 600, transform = "uppercase"),
+      style = cell_text(color = collab$brand_stronger, size = "0.7rem", weight = 600, transform = "uppercase"),
       locations = cells_column_labels()
     ) %>%
     opt_css(css = collab_gt_css)

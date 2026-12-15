@@ -28,5 +28,6 @@ docs/
 .DS_Store
 
 # Local notes and tooling, never pushed
-.cleanup-log.md
 .claude/
+
+/.quarto/

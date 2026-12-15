@@ -1,0 +1,944 @@
+---
+title: "Monitoring & Evaluation"
+format:
+  html:
+    css: ../assets/me.css
+editor: visual
+---
+
+<!-- .me-report marks this page for the print layout (Export as PDF) in assets/me.css -->
+
+:::::::::::::::::::: me-report
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R", "setup.R"), echo = FALSE)
+source(here::here("R", "load-data.R"), echo = FALSE)
+source(here::here("R", "communities.R"), echo = FALSE)
+source(here::here("R", "geo.R"), echo = FALSE)
+source(here::here("R", "table-theme.R"), echo = FALSE)
+source(here::here("R", "quarters.R"), echo = FALSE)
+source(here::here("R", "me.R"), echo = FALSE)
+
+domain_ref <- read_domain_institutions()
+
+# Members in two or more communities, with the Communities page's roll-up and tag file
+connection_of <- function(df) {
+  cc <- cross_community(df, parent_lookup, top_cop_tags)
+  tibble(multi = as.integer(cc$multi), multi_share = cc$share)
+}
+
+me_q          <- history_quarters(kpi_history)
+me_data       <- me_quarter_values(me_q, kpi_history, extra = connection_of)
+growth        <- me_growth(me_data)
+projection    <- me_projection(growth)
+latest        <- growth %>% filter(!is.na(members)) %>% slice_tail(n = 1)
+latest_rate   <- growth %>% filter(!is.na(cqgr_n)) %>% slice_tail(n = 1)
+inst_latest   <- me_data %>% filter(!is.na(institutions)) %>% slice_tail(n = 1)
+inst_top      <- me_top_institutions(inst_latest$domains[[1]], reference = domain_ref)
+region_values <- me_region_values(me_geo_files(me_q), read_country_codes())
+region_chk    <- me_region_check(region_values)
+forum_res     <- me_forum_quarters(read_forum_query(cfg$forum_queries[["daily"]]))
+events        <- read_events()
+platforms     <- me_platform_quarters(read_github(), read_tool_figures("WordPress"), events)
+cop_events    <- me_cop_events(events)
+
+survey_resp <- read_me_surveys()
+survey      <- me_survey_summary(survey_resp)
+m <- list(
+  growth          = me_metric_growth(growth, projection),
+  engagement_overall = me_metric(me_specs$engagement_overall, unit = "GitHub, WordPress and events so far",
+                                 status = "In progress"),
+  institutions    = me_metric_institutions(me_data),
+  regions         = me_metric_regions(region_values),
+  nps             = me_metric_survey(me_specs$nps, survey, "nps", "score from −100 to +100"),
+  find_collaborators = me_metric_survey(me_specs$find_collaborators, survey, "collaborate",
+                                        "of respondents found collaborators"),
+  resources_shared   = me_metric_resources(forum_res),
+  tools_applied      = me_metric(me_specs$tools_applied, unit = "to be defined with the Commons",
+                                 status = "To be defined"),
+  uptime             = me_metric(me_specs$uptime, unit = "to be defined", status = "To be defined"),
+  multi_community    = me_metric_multi_community(me_data),
+  knowledge_resources  = me_metric(me_specs$knowledge_resources, unit = "resources developed or updated"),
+  mobilization_time    = me_metric(me_specs$mobilization_time, unit = "days from PHEIC to community",
+                                   status = "Not recorded yet"),
+  analytical_requests  = me_metric(me_specs$analytical_requests, unit = "requests facilitated"),
+  policy_impact_survey = me_metric_survey(me_specs$policy_impact_survey, survey, "policy",
+                                          "of respondents reported policy or response impact"),
+  demonstrated_impact  = me_metric(me_specs$demonstrated_impact, unit = "case studies this year"),
+  time_to_insight      = me_metric_survey(me_specs$time_to_insight, survey, "insight",
+                                          "of respondents reported less effort or time")
+)
+```
+
+```{r}
+#| label: header
+tracking <- me_tracking(growth, region_values, forum_res = forum_res, platforms = platforms)
+excel <- me_excel_download(tracking, m, sprintf("collaboratory-me-quarterly-values-%s.xlsx", gsub(" ", "-", latest$quarter)))
+me_header(latest$quarter, sprintf("Collaboratory M&E report, %s", latest$quarter), excel)
+```
+
+::: {#me-summary}
+```{r}
+#| label: tiles
+me_tiles(m)
+```
+:::
+
+<!-- Tabs, below the tiles: one section at a time (Overarching first), as on the other pages. A link to
+     something inside a closed tab (tiles, "How it's calculated", "Back to the panel") opens that tab
+     first. When printed, every section shows, each under its title. -->
+```{=html}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var tabs = document.querySelector(".me-tabs");
+  if (!tabs) return;
+  // each section's title at the top of its tab, shown only in print (the tab bar is not printed)
+  tabs.querySelectorAll(".nav-tabs .nav-link").forEach(function (link) {
+    var pane = document.querySelector(link.getAttribute("data-bs-target"));
+    if (!pane) return;
+    var h = document.createElement("h2");
+    h.className = "me-print-title";
+    h.textContent = link.textContent.trim();
+    pane.insertBefore(h, pane.firstChild);
+  });
+  function go(id) {
+    var el = id && document.getElementById(id);
+    if (!el) return false;
+    var pane = el.closest(".me-tabs .tab-pane");
+    if (pane && !pane.classList.contains("active")) {
+      var link = tabs.querySelector('.nav-link[data-bs-target="#' + pane.id + '"]');
+      if (link) bootstrap.Tab.getOrCreateInstance(link).show();
+    }
+    if (el.tagName === "DETAILS") el.open = true;
+    setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 50);
+    return true;
+  }
+  document.addEventListener("click", function (e) {
+    // links to this page only, written as "#id" or as the full address
+    var a = e.target.closest && e.target.closest('a[href*="#"]');
+    if (!a || a.closest(".nav-tabs")) return;   // the tab bar itself is Quarto's
+    var id = a.pathname === location.pathname && a.hash.slice(1);
+    if (id && go(id)) { e.preventDefault(); if (location.hash !== "#" + id) history.pushState(null, "", "#" + id); }
+  });
+  window.addEventListener("popstate", function () { go(location.hash.slice(1)); });
+  go(location.hash.slice(1));
+});
+</script>
+```
+
+::::: {.panel-tabset .me-tabs}
+
+## Overarching
+
+::: {#me-growth .me-kpi}
+### `r me_specs$growth$name`
+
+```{r}
+#| label: growth-source
+me_source_label(me_specs$growth, "growth")
+```
+
+```{r}
+#| label: growth-summary
+me_headline(me_growth_headline(growth))
+```
+
+```{r}
+#| label: growth-chart
+#| fig-height: 3
+me_chart_label("Members by quarter")
+me_plot_growth(growth, projection)
+```
+:::
+
+::: {#me-engagement-overall .me-kpi}
+### `r me_specs$engagement_overall$name`
+
+```{r}
+#| label: engagement-overall-source
+me_source_label(me_specs$engagement_overall, "engagement_overall")
+```
+
+```{r}
+#| label: engagement-overall
+h <- me_pending_headline(me_specs$engagement_overall, note = "definition and further platforms to agree")
+h$main$value <- "Being defined"
+me_headline(h)
+```
+
+```{r}
+#| label: engagement-wordpress
+# one quarter axis for the charts of this panel and of the activities led by communities
+chart_quarters <- tracking$quarters$quarter
+me_platform_strip(platforms, "WordPress", c(Visitors = "WordPress visitors",
+                                            `Visitors from sign-in page` = "From the sign-in page",
+                                            `Visitors from other websites` = "From other websites",
+                                            `Pageviews per visitor` = "Pageviews per visitor"), "WordPress")
+```
+
+```{r}
+#| label: engagement-wordpress-chart
+#| fig-height: 2.8
+wp_series <- me_platform_series(platforms, "WordPress", "Visitors")
+if (!is.null(wp_series)) me_chart_label("WordPress visitors by quarter")
+if (!is.null(wp_series)) me_plot_bars(wp_series, quarters = chart_quarters)
+```
+
+```{r}
+#| label: engagement-github
+me_platform_strip(platforms, "GitHub", c(repositories = "Repositories", active_repositories = "Active repositories",
+                                         contributors = "Contributors", commits = "Commits"), "GitHub")
+```
+
+```{r}
+#| label: engagement-github-chart
+#| fig-height: 2.8
+gh_series <- me_platform_series(platforms, "GitHub", "contributors")
+if (!is.null(gh_series)) me_chart_label("GitHub contributors by quarter")
+if (!is.null(gh_series)) me_plot_bars(gh_series, quarters = chart_quarters)
+```
+
+```{r}
+#| label: engagement-events
+me_platform_strip(platforms, "Events", c(events = "Events held", attendances = "Attendances"), "Events")
+```
+
+```{r}
+#| label: engagement-events-chart
+#| fig-height: 2.8
+ev_series <- me_platform_series(platforms, "Events", "attendances", fill_zero = TRUE)
+if (!is.null(ev_series)) me_chart_label("Event attendances by quarter")
+if (!is.null(ev_series)) me_plot_bars(ev_series, quarters = chart_quarters)
+if (is.null(platforms)) htmltools::tags$p("No GitHub, WordPress or event figures yet.")
+```
+:::
+
+::: {#me-institutions .me-kpi}
+### `r me_specs$institutions$name`
+
+```{r}
+#| label: institutions-source
+me_source_label(me_specs$institutions, "institutions")
+```
+
+```{r}
+#| label: institutions-summary
+me_headline(me_institution_headline(me_data, inst_top))
+```
+
+```{r}
+#| label: institutions-chart
+#| fig-height: 2.8
+inst_tg <- me_target_for(me_specs$institutions, inst_latest$quarter)
+me_chart_label("Institutions by quarter (e-mail domains, personal mail left out)")
+me_add_affiliated(me_data) %>%
+  transmute(quarter, value = institutions_affiliated) %>%
+  me_plot_line(target = inst_tg$value,
+               target_label = if (!is.null(inst_tg)) sprintf("%s target %s", inst_tg$year, fmt_n(inst_tg$value)))
+```
+
+```{r}
+#| label: top-institutions-chart
+#| fig-height: 4
+if (nrow(inst_top$top) > 0) {
+  me_chart_label(sprintf("Top %d institutions: members by quarter, ranked by %s",
+                         cfg$me_top_institutions, inst_latest$quarter))
+}
+if (nrow(inst_top$top) > 0) me_plot_top_institutions(me_data, reference = domain_ref)
+```
+:::
+
+::: {#me-regions .me-kpi}
+### `r me_specs$regions$name`
+
+```{r}
+#| label: regions-source
+me_source_label(me_specs$regions, "regions")
+```
+
+```{r}
+#| label: regions-summary
+region_tg <- me_region_target(region_values)
+region_min <- if (is.null(region_tg)) cfg$me_region_min_share else region_tg$value
+me_headline(me_region_headline(me_region_check(region_values, region_min), region_tg, region_min))
+```
+
+```{r}
+#| label: regions-chart
+#| fig-height: 2.8
+if (!is.null(region_values)) {
+  me_chart_label(sprintf("Share of members with a known region, %s", region_chk$quarter))
+}
+if (!is.null(region_values)) me_plot_regions(region_values, region_min)
+```
+:::
+
+::: {.me-calc .me-no-print}
+### How it's calculated {.unlisted}
+
+<details class="me-details" id="calc-growth">
+
+<summary>`r me_specs$growth$name`</summary>
+
+```{r}
+#| label: growth-definition
+me_spec_details(me_specs$growth)
+```
+
+**How it is calculated.** Members are the accounts that existed at each quarter-end, from the forum history (`queries/kpi-history.sql`); accounts deleted since are not counted. The KPI is the average growth per quarter over the last `r cfg$me_cqgr_quarters` quarters, a compound rate: `(members at end ÷ members at start)^(1 ÷ quarters) − 1`. It is compared with the year's target (read as a rate per quarter, to confirm) and with the rate one quarter and one year earlier. The projection extends the average rate from `r latest_rate$quarter`; it is not a target.
+
+```{r}
+#| label: growth-tables
+if (nrow(latest_rate) > 0) {
+  me_table_cqgr(growth) %>% kable_collab(title = sprintf("Average growth over the last %d quarters: inputs", cfg$me_cqgr_quarters))
+}
+me_table_targets(me_specs$growth, me_pct_per_quarter) %>% kable_collab(title = "Targets by year")
+if (!is.null(projection)) {
+  me_table_projection(projection) %>% kable_collab(title = "Projection")
+}
+```
+
+[Back to the panel ↑](#me-growth){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-engagement-overall">
+
+<summary>`r me_specs$engagement_overall$name`</summary>
+
+```{r}
+#| label: engagement-overall-definition
+me_spec_details(me_specs$engagement_overall)
+```
+
+**How it is calculated.** The definition and full set of sources are still to agree. Figures so far:
+
+- **WordPress:** Koko Analytics figures, entered each quarter in the M&E data template. Tracking started on 22 January 2026, so Q1 2026 is partial. Visitors from the sign-in page are mostly members arriving after signing in; visitors from other websites indicate outside reach.
+- **Events:** events, webinars and meetings recorded in the M&E data template, by date. Attendances are added up per quarter, so a person at two events counts twice.
+- **GitHub:** public repositories of the WHO-Collaboratory organisation, excluding site, sign-in and profile repositories, counted at each quarter-end by `scripts/github-stats.R`. Stars have values for past quarters only with a GitHub token.
+
+```{r}
+#| label: engagement-overall-tables
+platform_table <- function(src) {
+  tr <- tracking
+  tr$rows <- tracking$rows %>% filter(kpi == "engagement_overall", data_source == src)
+  if (nrow(tr$rows) == 0) return(NULL)
+  # only the quarters this source has figures for
+  keep <- vapply(seq_len(nrow(tr$quarters)), function(j) any(!is.na(vapply(tr$rows$values, `[`, numeric(1), j))), logical(1))
+  me_table_tracking(tr)[, c(TRUE, keep)]
+}
+wp_tab <- platform_table("WordPress")
+if (!is.null(wp_tab)) htmltools::tags$div(class = "me-quarterly", kable_collab(wp_tab, title = "WordPress by quarter"))
+top_pages <- me_table_wordpress_pages(read_wordpress_pages())
+if (!is.null(top_pages)) {
+  htmltools::tags$div(class = "me-quarterly", kable_collab(top_pages$table, title = sprintf("Most visited WordPress pages, %s", top_pages$quarter)))
+}
+gh_tab <- platform_table("GitHub")
+if (!is.null(gh_tab)) htmltools::tags$div(class = "me-quarterly", kable_collab(gh_tab, title = "GitHub by quarter"))
+ev_tab <- platform_table("Events")
+if (!is.null(ev_tab)) htmltools::tags$div(class = "me-quarterly", kable_collab(ev_tab, title = "Events by quarter"))
+```
+
+[Back to the panel ↑](#me-engagement-overall){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-institutions">
+
+<summary>`r me_specs$institutions$name`</summary>
+
+```{r}
+#| label: institutions-definition
+me_spec_details(me_specs$institutions)
+```
+
+**How it is calculated.** Distinct e-mail domains of members at quarter-end, excluding `r length(cfg$personal_email_domains)` personal mail providers such as Gmail, Yahoo and Outlook (in `r inst_latest$quarter`, `r fmt_n(inst_top$personal_domains)` such domains, used by `r fmt_n(inst_top$personal_members)` members). Each domain counts once, so subdomains such as WHO regional offices count separately. The Overview shows the same count, rounded down to a multiple of `r cfg$institutions_round_down_to`. In the top institutions, related domains are grouped under one institution using a reference table.
+
+```{r}
+#| label: institutions-table
+me_table_targets(me_specs$institutions, fmt_n) %>% kable_collab(title = "Targets by year")
+me_table_top_institutions(me_data, reference = domain_ref) %>%
+  kable_collab(title = sprintf("Top %d institutions: members per quarter (rank in brackets)", cfg$me_top_institutions))
+```
+
+[Back to the panel ↑](#me-institutions){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-regions">
+
+<summary>`r me_specs$regions$name`</summary>
+
+```{r}
+#| label: regions-definition
+me_spec_details(me_specs$regions)
+```
+
+```{r}
+#| label: region-table
+region_note <- if (!is.null(region_values) && identical(region_chk$source, "current pull")) {
+  sprintf("%s uses the current country file, as none is saved for that quarter.", region_chk$quarter)
+}
+```
+
+**How it is calculated.** Each member's country comes from the IP address they log in from, mapped to a WHO region as on the Representation page. A region's share is out of members with a known region (the base is to confirm). The target is met when no region is below `r fmt_pct(region_min, 0)`. Only quarters with a saved country file have a value. `r region_note`
+
+```{r}
+#| label: region-tables
+me_table_targets(me_specs$regions, function(x) sprintf("No region under %s", fmt_pct(x, 0))) %>%
+  kable_collab(title = "Targets by year")
+if (!is.null(region_values)) {
+  me_table_regions(region_values) %>%
+    kable_collab(title = "Members by WHO region (members and share of members with a region)")
+}
+```
+
+[Back to the panel ↑](#me-regions){.me-back}
+
+</details>
+:::
+
+## Connection
+
+::: {#me-nps .me-kpi}
+### `r me_specs$nps$name`
+
+```{r}
+#| label: nps-source
+me_source_label(me_specs$nps, "nps")
+```
+
+```{r}
+#| label: nps
+me_headline(if (is.null(survey)) me_pending_headline(me_specs$nps, "awaiting the first survey results") else
+  me_survey_headline(survey, "nps", me_specs$nps))
+```
+
+```{r}
+#| label: nps-chart
+#| fig-height: !expr 0.9 + 0.35 * max(1, length(unique(survey_resp$edition)))
+# How answers split in each survey edition (latest on top)
+if (!is.null(survey)) me_chart_label("Answers by survey edition")
+if (!is.null(survey)) me_plot_survey_split(me_survey_split(survey_resp, "nps"))
+```
+:::
+
+::: {#me-find-collaborators .me-kpi}
+### `r me_specs$find_collaborators$name`
+
+```{r}
+#| label: find-collaborators-source
+me_source_label(me_specs$find_collaborators, "find_collaborators")
+```
+
+```{r}
+#| label: find-collaborators
+me_headline(if (is.null(survey)) me_pending_headline(me_specs$find_collaborators, "awaiting the first survey results") else
+  me_survey_headline(survey, "collaborate", me_specs$find_collaborators))
+```
+
+```{r}
+#| label: find-collaborators-chart
+#| fig-height: !expr 0.9 + 0.35 * max(1, length(unique(survey_resp$edition)))
+# How answers split in each survey edition (latest on top)
+if (!is.null(survey)) me_chart_label("Answers by survey edition")
+if (!is.null(survey)) me_plot_survey_split(me_survey_split(survey_resp, "collaborate"))
+```
+:::
+
+::: {#me-cop-activities .me-kpi}
+### Activities led by communities of practice
+
+```{r}
+#| label: cop-activities-source
+htmltools::tags$div(class = "me-meta",
+  htmltools::tags$span(class = "me-meta-text", "Proposed indicator, to agree \u00b7 Events and webinars \u00b7 Quarterly"),
+  htmltools::tags$a(class = "me-calc-link me-no-print", href = "#calc-cop-activities", "How it's calculated"))
+```
+
+```{r}
+#| label: cop-activities
+cop_strip <- me_platform_strip(me_cop_quarters(cop_events),
+                               "Communities", c(events = "Events led by communities", communities = "Communities with an event",
+                                                attendances = "Attendances"), "Communities of practice")
+if (is.null(cop_strip)) htmltools::tags$p("No events recorded yet.") else cop_strip
+```
+
+```{r}
+#| label: cop-activities-chart
+#| fig-height: 2.8
+cop_series <- me_platform_series(me_cop_quarters(cop_events), "Communities", "events", fill_zero = TRUE)
+if (!is.null(cop_series)) me_chart_label("Events led by communities by quarter")
+if (!is.null(cop_series)) me_plot_bars(cop_series, quarters = chart_quarters)
+```
+:::
+
+::: {.me-calc .me-no-print}
+### How it's calculated {.unlisted}
+
+<details class="me-details" id="calc-nps">
+
+<summary>`r me_specs$nps$name`</summary>
+
+```{r}
+#| label: nps-definition
+me_spec_details(me_specs$nps)
+```
+
+**How it is calculated.** For each survey edition: the percentage of respondents scoring 9 or 10 minus the percentage scoring 0 to 6, on a scale from −100 to +100. All respondents count. Each edition is compared with its year's target (read as 8 or more, to confirm) and with the previous edition.
+
+```{r}
+#| label: nps-targets
+me_table_targets(me_specs$nps, function(x) sprintf("%s or more", x)) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-nps){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-find-collaborators">
+
+<summary>`r me_specs$find_collaborators$name`</summary>
+
+```{r}
+#| label: find-collaborators-definition
+me_spec_details(me_specs$find_collaborators)
+```
+
+**How it is calculated.** Respondents answering Yes, out of all respondents of the edition; No, "Not looking for collaborators" and blank answers count against. Before 3 December 2026 the base was Yes and No answers only, so the share is now lower. Each edition is compared with its year's target and with the previous edition.
+
+```{r}
+#| label: find-collaborators-targets
+me_table_targets(me_specs$find_collaborators, function(x) sprintf("%s%%", x)) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-find-collaborators){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-cop-activities">
+
+<summary>Activities led by communities of practice</summary>
+
+**How it is calculated.** Proposed in the framework in place of the output "Analytical communities of practice are launched and operational", to agree. Events, webinars and meetings in the M&E data template organised by a community of practice, by date; events run by the Collaboratory Secretariat are not counted. Attendances are added up, so a person at two events counts twice.
+
+```{r}
+#| label: cop-activities-table
+cop_tab <- me_table_cop_activities(cop_events)
+if (!is.null(cop_tab)) htmltools::tags$div(class = "me-quarterly", kable_collab(cop_tab, title = "Events led by each community, by quarter"))
+```
+
+[Back to the panel ↑](#me-cop-activities){.me-back}
+
+</details>
+
+<details class="me-details">
+
+<summary>Survey metrics</summary>
+
+From the survey export, one file per edition (2026 H2, then 2027 H1…), "All" tab. Only the answers are kept: e-mail, name, contact and free-text columns are dropped when the file is ingested. Everyone who answered counts, members of Collaboratory or not; the number of non-members is given. Net Promoter Score, finding collaborators, policy or response impact, and less effort or time to insight: see their own items above (the last three out of all respondents). "Made a new connection" is no longer a KPI (replaced by finding collaborators, 3 December 2026) but stays in the table while the survey asks it.
+
+```{r}
+#| label: survey-table
+if (!is.null(survey)) htmltools::tags$div(class = "me-quarterly", kable_collab(me_table_survey(survey), title = "Survey metrics by edition"))
+```
+
+</details>
+:::
+
+## Collaboration
+
+::: {#me-resources-shared .me-kpi}
+### `r me_specs$resources_shared$name`
+
+```{r}
+#| label: resources-shared-source
+me_source_label(me_specs$resources_shared, "resources_shared")
+```
+
+```{r}
+#| label: resources-shared
+me_headline(if (is.null(forum_res)) me_pending_headline(me_specs$resources_shared, "awaiting the forum query download") else
+  me_resources_headline(forum_res))
+```
+
+```{r}
+#| label: resources-chart
+#| fig-height: 2.8
+res_tg <- if (is.null(forum_res)) NULL else me_target_for(me_specs$resources_shared, last(forum_res$quarter))
+if (!is.null(forum_res)) me_chart_label("Files and links shared by quarter")
+if (!is.null(forum_res)) forum_res %>% transmute(quarter, value = files_shared + resource_links) %>%
+  me_plot_line(target = res_tg$value,
+               target_label = if (!is.null(res_tg)) sprintf("%s target %s", res_tg$year, fmt_n(res_tg$value)))
+if (is.null(forum_res)) htmltools::tags$p(class = "me-footnote", m$resources_shared$note)
+```
+:::
+
+::: {#me-tools-applied .me-kpi .pending}
+### `r me_specs$tools_applied$name`
+
+```{r}
+#| label: tools-applied-source
+me_source_label(me_specs$tools_applied, "tools_applied")
+```
+
+```{r}
+#| label: tools-applied
+me_headline(me_pending_headline(me_specs$tools_applied, "indicator to be defined with the Collaboratory Commons"))
+```
+:::
+
+::: {#me-uptime .me-kpi .pending}
+### `r me_specs$uptime$name`
+
+```{r}
+#| label: uptime-source
+me_source_label(me_specs$uptime, "uptime")
+```
+
+```{r}
+#| label: uptime
+me_headline(me_pending_headline(me_specs$uptime, "method, source and target to be defined"))
+```
+:::
+
+::: {#me-multi-community .me-kpi}
+### `r me_specs$multi_community$name`
+
+```{r}
+#| label: multi-community-source
+me_source_label(me_specs$multi_community, "multi_community")
+```
+
+```{r}
+#| label: multi-community-summary
+me_headline(me_multi_headline(me_data))
+```
+
+```{r}
+#| label: multi-community-chart
+#| fig-height: 2.8
+multi_tg <- me_target_for(me_specs$multi_community, latest$quarter)
+me_chart_label("Share of members in two or more communities, by quarter")
+me_data %>%
+  transmute(quarter, value = multi_share) %>%
+  me_plot_line(label = fmt_pct, target = multi_tg$value,
+               target_label = if (!is.null(multi_tg)) sprintf("%s target %s", multi_tg$year, fmt_pct(multi_tg$value, 0)))
+```
+:::
+
+::: {.me-calc .me-no-print}
+### How it's calculated {.unlisted}
+
+<details class="me-details" id="calc-resources-shared">
+
+<summary>`r me_specs$resources_shared$name`</summary>
+
+```{r}
+#| label: resources-shared-definition
+me_spec_details(me_specs$resources_shared)
+```
+
+**How it is calculated.** Discourse only so far (`queries/forum-daily.sql`): files attached to posts, excluding images, plus links to code and data hosts (GitHub, GitLab, Zenodo, OSF, Figshare, CRAN, PyPI, Hugging Face, DOIs), each link counted once, in the quarter it was first posted. Deleted posts and private messages are excluded. Affiliated GitHub repositories and grEPI packages are not counted yet. Each quarter is compared with its year's target (read as a count per quarter, to confirm).
+
+```{r}
+#| label: resources-tables
+if (!is.null(forum_res)) {
+  htmltools::tags$div(class = "me-quarterly", kable_collab(
+    me_table_forum(forum_res, c(files_shared = "Files shared", resource_links = "Links to code and data")),
+    title = "Resources shared by quarter"))
+}
+me_table_targets(me_specs$resources_shared, function(x) sprintf("%s per quarter", fmt_n(x))) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-resources-shared){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-tools-applied">
+
+<summary>`r me_specs$tools_applied$name`</summary>
+
+```{r}
+#| label: tools-applied-definition
+me_spec_details(me_specs$tools_applied)
+```
+
+**How it is calculated.** Not yet: the indicator will be defined with the Collaboratory Commons.
+
+[Back to the panel ↑](#me-tools-applied){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-uptime">
+
+<summary>`r me_specs$uptime$name`</summary>
+
+```{r}
+#| label: uptime-definition
+me_spec_details(me_specs$uptime)
+```
+
+**How it is calculated.** Not yet: the method, source and target are to be defined.
+
+[Back to the panel ↑](#me-uptime){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-multi-community">
+
+<summary>`r me_specs$multi_community$name`</summary>
+
+```{r}
+#| label: multi-community-definition
+me_spec_details(me_specs$multi_community)
+```
+
+**How it is calculated.** Members in two or more top-level communities of practice, out of all members at quarter-end, as on the Communities page; members of a subgroup count in its parent community. Memberships come from the forum history: memberships ended since are not counted, and past quarters use today's community structure. Each quarter is compared with its year's target and with the share one quarter and one year earlier.
+
+```{r}
+#| label: multi-community-targets
+me_table_targets(me_specs$multi_community, function(x) sprintf("%s%%", x)) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-multi-community){.me-back}
+
+</details>
+:::
+
+## Analytical Impact
+
+::: {#me-knowledge-resources .me-kpi .pending}
+### `r me_specs$knowledge_resources$name`
+
+```{r}
+#| label: knowledge-resources-source
+me_source_label(me_specs$knowledge_resources, "knowledge_resources")
+```
+
+```{r}
+#| label: knowledge-resources
+me_headline(me_pending_headline(me_specs$knowledge_resources, "count to collect; baseline from historical references"))
+```
+:::
+
+::: {#me-mobilization-time .me-kpi .pending}
+### `r me_specs$mobilization_time$name`
+
+```{r}
+#| label: mobilization-time-source
+me_source_label(me_specs$mobilization_time, "mobilization_time")
+```
+
+```{r}
+#| label: mobilization-time
+me_headline(me_pending_headline(me_specs$mobilization_time, "no PHEIC recorded yet; measured when one is declared", latest$quarter, function(x) sprintf("%s days or fewer", x)))
+```
+:::
+
+::: {#me-analytical-requests .me-kpi .pending}
+### `r me_specs$analytical_requests$name`
+
+```{r}
+#| label: analytical-requests-source
+me_source_label(me_specs$analytical_requests, "analytical_requests")
+```
+
+```{r}
+#| label: analytical-requests
+me_headline(me_pending_headline(me_specs$analytical_requests, "count to collect; 2024 numbers to get"))
+```
+:::
+
+::: {#me-policy-impact-survey .me-kpi}
+### `r me_specs$policy_impact_survey$name`
+
+```{r}
+#| label: policy-impact-survey-source
+me_source_label(me_specs$policy_impact_survey, "policy_impact_survey")
+```
+
+```{r}
+#| label: policy-impact-survey
+me_headline(if (is.null(survey)) me_pending_headline(me_specs$policy_impact_survey, "awaiting the first survey results") else
+  me_survey_headline(survey, "policy", me_specs$policy_impact_survey))
+```
+
+```{r}
+#| label: policy-impact-survey-chart
+#| fig-height: !expr 0.9 + 0.35 * max(1, length(unique(survey_resp$edition)))
+# How answers split in each survey edition (latest on top)
+if (!is.null(survey)) me_chart_label("Answers by survey edition")
+if (!is.null(survey)) me_plot_survey_split(me_survey_split(survey_resp, "policy"))
+```
+:::
+
+::: {#me-demonstrated-impact .me-kpi .pending}
+### `r me_specs$demonstrated_impact$name`
+
+```{r}
+#| label: demonstrated-impact-source
+me_source_label(me_specs$demonstrated_impact, "demonstrated_impact")
+```
+
+```{r}
+#| label: demonstrated-impact
+me_headline(me_pending_headline(me_specs$demonstrated_impact, "no case study recorded yet", latest$quarter, function(x) sprintf("%s case %s a year", x, if (x == 1) "study" else "studies")))
+```
+:::
+
+::: {#me-time-to-insight .me-kpi}
+### `r me_specs$time_to_insight$name`
+
+```{r}
+#| label: time-to-insight-source
+me_source_label(me_specs$time_to_insight, "time_to_insight")
+```
+
+```{r}
+#| label: time-to-insight
+me_headline(if (is.null(survey)) me_pending_headline(me_specs$time_to_insight, "awaiting the first survey results") else
+  me_survey_headline(survey, "insight", me_specs$time_to_insight))
+```
+
+```{r}
+#| label: time-to-insight-chart
+#| fig-height: !expr 0.9 + 0.35 * max(1, length(unique(survey_resp$edition)))
+# How answers split in each survey edition (latest on top)
+if (!is.null(survey)) me_chart_label("Answers by survey edition")
+if (!is.null(survey)) me_plot_survey_split(me_survey_split(survey_resp, "insight"))
+if (!is.null(survey)) htmltools::tags$p(class = "me-footnote", me_insight_footnote())
+```
+:::
+
+::: {.me-calc .me-no-print}
+### How it's calculated {.unlisted}
+
+<details class="me-details" id="calc-knowledge-resources">
+
+<summary>`r me_specs$knowledge_resources$name`</summary>
+
+```{r}
+#| label: knowledge-resources-definition
+me_spec_details(me_specs$knowledge_resources)
+```
+
+**How it is calculated.** Not yet: a manual count, twice a year.
+
+[Back to the panel ↑](#me-knowledge-resources){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-mobilization-time">
+
+<summary>`r me_specs$mobilization_time$name`</summary>
+
+```{r}
+#| label: mobilization-time-definition
+me_spec_details(me_specs$mobilization_time)
+```
+
+**How it is calculated.** Not yet: recorded for each PHEIC as the days from the announcement to the launch or re-activation of the outbreak's community of practice. The target is a maximum.
+
+```{r}
+#| label: mobilization-time-targets
+me_table_targets(me_specs$mobilization_time, function(x) sprintf("%s days or fewer", x)) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-mobilization-time){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-analytical-requests">
+
+<summary>`r me_specs$analytical_requests$name`</summary>
+
+```{r}
+#| label: analytical-requests-definition
+me_spec_details(me_specs$analytical_requests)
+```
+
+**How it is calculated.** Not yet: a count of completed requests (introduction or connection made).
+
+[Back to the panel ↑](#me-analytical-requests){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-policy-impact-survey">
+
+<summary>`r me_specs$policy_impact_survey$name`</summary>
+
+```{r}
+#| label: policy-impact-survey-definition
+me_spec_details(me_specs$policy_impact_survey)
+```
+
+**How it is calculated.** Respondents answering Yes, out of all respondents of the edition; No, Not sure and blank answers count against. Each edition is compared with its year's target and with the previous edition.
+
+```{r}
+#| label: policy-impact-survey-targets
+me_table_targets(me_specs$policy_impact_survey, function(x) sprintf("%s%%", x)) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-policy-impact-survey){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-demonstrated-impact">
+
+<summary>`r me_specs$demonstrated_impact$name`</summary>
+
+```{r}
+#| label: demonstrated-impact-definition
+me_spec_details(me_specs$demonstrated_impact)
+```
+
+**How it is calculated.** Not yet: case studies documented in the year, against the year's target.
+
+```{r}
+#| label: demonstrated-impact-targets
+me_table_targets(me_specs$demonstrated_impact, function(x) sprintf("%s case %s a year", x, if (x == 1) "study" else "studies")) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-demonstrated-impact){.me-back}
+
+</details>
+
+<details class="me-details" id="calc-time-to-insight">
+
+<summary>`r me_specs$time_to_insight$name`</summary>
+
+```{r}
+#| label: time-to-insight-definition
+me_spec_details(me_specs$time_to_insight)
+```
+
+**How it is calculated.** Respondents who picked at least one of the answers below to “Has engagement with Collaboratory improved your analytical work?”, out of all respondents of the edition. Each edition is compared with its year's target and with the previous edition. `r me_insight_footnote()`
+
+```{r}
+#| label: time-to-insight-targets
+me_table_targets(me_specs$time_to_insight, function(x) sprintf("%s%%", x)) %>% kable_collab(title = "Targets by year")
+```
+
+[Back to the panel ↑](#me-time-to-insight){.me-back}
+
+</details>
+:::
+
+## Quarterly values
+
+::: {.me-quarterly-section .me-no-print}
+Every measured indicator by quarter, with the source of each row; a dash is a quarter without data. **Download Excel** (top of the page) has every KPI, including those without data yet, as numbers, with notes.
+
+```{r}
+#| label: quarterly-values
+htmltools::tags$div(class = "me-quarterly", kable_collab(me_table_tracking(tracking)))
+```
+
+Survey metrics are added once their first results are in.
+:::
+
+:::::
+
+::::::::::::::::::::

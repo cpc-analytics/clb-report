@@ -5,10 +5,10 @@
 
 cran_packages <- c(
   "tidyverse", "lubridate", "glue", "scales", "readxl", "here",
-  "kableExtra", "gt", "DT", "htmltools",
-  "plotly", "viridis", "gridExtra", "showtext",
+  "kableExtra", "gt", "htmltools", "showtext",
   "sf", "tidygraph", "ggraph", "igraph",
-  "knitr", "rmarkdown"
+  "knitr", "rmarkdown",
+  "writexl", "base64enc"   # M&E page: Excel download of the quarterly values
 )
 
 if (is.null(getOption("repos")) || identical(unname(getOption("repos")["CRAN"]), "@CRAN@")) {

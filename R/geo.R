@@ -24,6 +24,14 @@ read_geo <- function(path) {
   df
 }
 
+# Countries and regions of the latest country file, with the map points: what the Overview and the
+# Representation page show. Fields: n_countries, n_regions, region_summary, user_counts, map.
+geo_latest <- function() {
+  g <- summarise_geo(read_geo(geo_path()), read_country_codes())
+  g$map <- build_map_points(g$user_counts)
+  g
+}
+
 read_country_codes <- function() {
   readxl::read_excel(file.path(cfg$dir_reference, "country-codes.xlsx"), sheet = "Regions")
 }

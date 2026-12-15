@@ -88,23 +88,6 @@ language_summary <- function(language) {
   paste0(names(counts), " (", as.integer(counts), ")", collapse = ", ")
 }
 
-# Direction of a change: "flat" below the threshold
-trend_direction <- function(new, old, threshold = cfg$trend_threshold_points) {
-  diff <- new - old
-  if (abs(diff) < threshold) "flat" else if (diff > 0) "up" else "down"
-}
-
-trend_arrow <- function(new, old, threshold = cfg$trend_threshold_points) {
-  c(up = "\u2191", down = "\u2193", flat = "\u2192")[[trend_direction(new, old, threshold)]]
-}
-
-# Arrow in the WHO trend colors: up improving, down worsening, flat stagnating
-trend_html <- function(new, old, threshold = cfg$trend_threshold_points) {
-  color <- c(up = collab$improving_text, down = collab$worsening_text,
-             flat = collab$stagnating_text)[[trend_direction(new, old, threshold)]]
-  sprintf('<span style="color:%s;font-weight:700;">%s</span>', color, trend_arrow(new, old, threshold))
-}
-
 # ---- Results per round -----------------------------------------------------
 
 read_survey <- function(rnd) {
@@ -144,7 +127,62 @@ survey_stats <- function(rnd) {
   )
 }
 
-survey_results <- setNames(
-  lapply(cfg$survey_rounds, survey_stats),
-  vapply(cfg$survey_rounds, function(r) r$id, character(1))
+# Only rounds whose clean file exists are read, so a forum without survey exports (such as UAT)
+# still renders; the Survey page then shows a note.
+survey_rounds_present <- Filter(
+  function(r) file.exists(file.path(cfg$dir_clean, "survey", paste0(r$id, ".csv"))),
+  cfg$survey_rounds
 )
+
+survey_results <- setNames(
+  lapply(survey_rounds_present, survey_stats),
+  vapply(survey_rounds_present, function(r) r$id, character(1))
+)
+
+# ---- M&E survey editions on the Survey page ---------------------------------
+# From the second half of 2026 the survey follows the M&E framework (R/me-survey.R): other questions,
+# and the standard 0-10 Net Promoter Score. These helpers reuse the M&E calculation, so both pages
+# show the same figures.
+
+# Answer chart per question (key for me_survey_split()) and its title. The first two are shortened:
+# the exact wording is in the survey export only.
+me_survey_page_questions <- c(
+  nps         = "How likely are you to recommend Collaboratory? (0 to 10)",
+  connection  = "Have you made at least one new connection through Collaboratory?",
+  collaborate = "Have you been able to find people to collaborate with through Collaboratory?",
+  insight     = "Has engagement with Collaboratory improved your analytical work?",
+  policy      = "Does participation in Collaboratory influence how you work to have more policy and response impact?")
+
+# The Pulse survey's answer colors (custom_palette): No orange, the middle answer brand blue, Yes dark blue
+me_survey_page_fills <- c(collab$cat1, collab$brand, collab$brand_stronger)
+
+# Tab label of an edition: the month most of its answers came in ("December 2026"), else the edition
+me_edition_tab_label <- function(responses, edition) {
+  d <- responses$completed[responses$edition == edition & !is.na(responses$completed)]
+  if (length(d) == 0) return(edition)
+  month <- format(d, "%Y-%m")
+  top <- names(sort(table(month), decreasing = TRUE))[1]
+  format(as.Date(paste0(top, "-01")), "%B %Y")
+}
+
+# One edition's tab: responses, Net Promoter Score, and one answer bar per question
+me_edition_tab <- function(responses, summary, edition) {
+  s <- summary[summary$edition == edition, ]
+  passives <- 100 - s$promoters - s$detractors
+  cat("## ", me_edition_tab_label(responses, edition), "\n\n", sep = "")
+  cat(sprintf("**%d responses** received", s$responses),
+      if (s$non_members > 0) sprintf(", %d of them from non-members", s$non_members), ". ",
+      "From this round on, the survey follows the M&E framework, with other questions than the ",
+      "Community Pulse Survey.\n\n", sep = "")
+  cat(sprintf("Collaboratory's **Net Promoter Score: %s** \u2014 Promoters (%s%%), Passives (%s%%), Detractors (%s%%).\n\n",
+              round(s$nps), round(s$promoters, 1), round(passives, 1), round(s$detractors, 1)))
+  r <- responses[responses$edition == edition, ]
+  for (key in names(me_survey_page_questions)) {
+    split <- me_survey_split(r, key)
+    if (nrow(split) == 0) next
+    print(me_plot_survey_split(split, fills = me_survey_page_fills) +
+            labs(title = me_survey_page_questions[[key]]) +
+            theme(axis.text.y = element_blank()))
+    cat("\n\n")
+  }
+}

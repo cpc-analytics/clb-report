@@ -6,40 +6,50 @@ cfg <- list(
   # Set CLB_RAW_DIR to keep raw exports outside the repository folder.
   dir_raw    = Sys.getenv("CLB_RAW_DIR", unset = here::here("data", "raw")),
   dir_clean  = here::here("data", "clean"),
-  dir_manual = here::here("data", "manual"),
   dir_reference   = here::here("data", "reference"),    # community tags, country codes
   dir_forum_stats = here::here("data", "forum-stats"),  # daily forum totals
-
-  # Columns a cleaned weekly file may contain. Anything else is refused on read.
-  clean_weekly_columns = c(
-    "id", "created_date", "last_seen_date", "last_posted_date", "time_read",
-    "topics_entered", "posts_read_count", "likes_given", "topic_count", "post_count",
-    "likes_received", "group_names", "email_domain", "is_who"
-  ),
-
-  # Member definition, applied once at ingest: system accounts and placeholder
-  # e-mail rows are not members.
-  system_usernames   = c("discobot", "system"),
-  placeholder_emails = c("discobot_email", "no_email"),
 
   # Group tag that marks Secretariat staff (used for the "without Secretariat" view)
   secretariat_group = "CollabSecretariat",
   who_domain        = "who.int",
 
-  # Activity windows, in days before the snapshot date
-  active_days  = 90,    # Active: seen within this window
-  dormant_days = 180,   # Dormant: seen within this window but not active
-  posting_days = 30,    # Posting activity: posted within this window
+  # Forum category of each CoP (Category_Id in the forum). Topics, posts and likes of a CoP
+  # are those of its category and every subcategory below it. A CoP missing here shows n/a.
+  cop_categories = c(
+    "AI_Analytics" = 83, "AI_DM_2025_convening" = 75, "AIDERS" = 93,
+    "community_leaders" = 60, "Data_Harmonization" = 42, "DengueAnalytics" = 33,
+    "DTD_data-to-decision" = 19, "ebola_community" = 105, "EIOS_Community" = 21,
+    "Epi-Parameters" = 6, "epipipelines" = 7, "Epiverse_Community" = 63,
+    "EWARS" = 89, "InfluenzaEpiAA" = 49, "IPSN_COP_Data" = 18, "IPSN_COP_WES" = 66,
+    "IPSN_ECHO" = 103, "MODHA" = 90, "mpox" = 8, "PHI_SEARO" = 82,
+    "PS_Community" = 71, "RSV_Surveillance" = 54
+  ),
 
-  # Long-term retention: no login gap above retention_gap_days across the
-  # retention_window_days before the snapshot. At least retention_min_history_days
-  # of snapshot history are needed, otherwise the value is not reported.
-  retention_gap_days         = 90,
-  retention_window_days      = 365,
-  retention_min_history_days = 351,
+  # Forum queries (queries/*.sql), downloaded into data/forum-stats/ as <name>-YYYY-MM-DD.csv;
+  # the newest file of each is used
+  forum_queries = c(
+    daily       = "forum-daily",   # signups, topics, posts, likes, files and links per day
+    communities = "communities",   # categories with parents and all-time activity
+    history     = "kpi-history"    # KPIs on past dates
+  ),
 
-  # Engagement: reading minutes per month of account age
-  days_per_month      = 30,
+  # First year of the quarter-ends in kpi-history (and the GitHub counts)
+  history_first_year = 2024,
+  github_first_year = 2025,
+
+  # Activity windows, in days before the date measured. queries/kpi-history.sql has the same
+  # values written in (tests/test-metrics.R checks).
+  active_days  = 90,    # Active: visited 0 to 89 days before
+  dormant_days = 180,   # Dormant: last visit 90 to 179 days before; Uninterested: 180 or more
+  posting_days = 30,    # "In the month": posting, reading time and the monthly averages
+
+  # Long-term retention: of the accounts at least retention_window_days old, the share with no
+  # gap above retention_gap_days between visits over the last retention_window_days
+  retention_gap_days    = 90,
+  retention_window_days = 365,
+
+  # Engagement: reading minutes per month (posting_days), averaged over the last engagement_days
+  engagement_days     = 90,
   engagement_high     = 15,
   engagement_moderate = 2,
 
@@ -53,16 +63,65 @@ cfg <- list(
   # Length of the trend charts, in days
   trend_window_days = 84,
 
-  # Snapshot comparison: warn when the previous snapshot is this far from one month back
-  snapshot_gap_min_days = 21,
-  snapshot_gap_max_days = 40,
+  # M&E membership growth: compound quarterly growth rate (CQGR) over the latest
+  # me_cqgr_quarters quarters, projected me_projection_quarters quarters ahead
+  me_cqgr_quarters       = 4,
+  me_projection_quarters = 4,
+
+
+  # M&E institutions: e-mail domains of personal mail providers. They carry no link to an
+  # institution, so they are grouped under one label and left out of the top institutions.
+  # Named institutions beyond who.int go in data/reference/domain-institutions.csv (domain, institution).
+  personal_email_domains = c(
+    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.fr", "yahoo.co.uk", "ymail.com",
+    "hotmail.com", "hotmail.fr", "hotmail.co.uk", "outlook.com", "live.com", "msn.com",
+    "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.de",
+    "mail.com", "zoho.com", "yandex.com", "yandex.ru", "qq.com", "163.com", "126.com"
+  ),
+  personal_email_label = "Personal e-mail",
+  who_institution_label = "World Health Organization",
+  me_top_institutions  = 10,
+
+  # M&E regional distribution: no WHO region should hold less than this share (percent)
+  # of the members who have a region
+  me_region_min_share = 10,
+
+  # M&E hand-collected data (manual data template). Figures of tools without a query or script
+  # (WordPress) are read from its "Tool figures by quarter" sheet.
+  me_manual_workbook   = here::here("reports", "output", "me-data-template.xlsx"),
+  me_manual_sheet      = "Tool figures by quarter",
+  me_pages_sheet       = "WordPress details by quarter",
+  me_events_sheet      = "Events and webinars",
+
+  # GitHub: scripts/github-stats.R counts the organisation's public repositories (counts only) into
+  # data/forum-stats/github-YYYY-MM-DD.csv. Repositories that are no community resource are left out.
+  github_org     = "WHO-Collaboratory",
+  github_file    = "github",
+  github_exclude = c(".github", "documentation", "b2c-custom-pages", "collaboratory-grepi-web",
+                     "invite-collaborator-action"),
+  # M&E survey: one export per edition, saved as data/raw/survey/me-survey-<YY>H<N>.xlsx (26H2 =
+  # second half of 2026). Ingest reads the tab below and keeps only the answer columns, found by the
+  # start of the question; e-mail, name, contact and free text never leave the raw file. The clean
+  # file is data/clean/survey/me-survey-<YY>H<N>.csv.
+  me_survey_file       = "^me-survey-(\\d{2})H([12])\\.(xlsx|csv)$",
+  me_survey_tab        = "All",
+  me_survey_questions  = c(
+    id          = "Id",
+    completed   = "Completion time",
+    member      = "Are you a member of Collaboratory",
+    nps         = "How likely are you to recommend",
+    connection  = "Have you made at least one new connection",
+    collaborate = "Have you been able to find people",
+    analytical  = "Has engagement with Collaboratory improved",
+    policy      = "Does participation in Collaboratory influence"
+  ),
+  # "Has engagement with Collaboratory improved your analytical work…": answers that count as
+  # less effort or time to insight (Connections and Collaborations are measured elsewhere)
+  me_insight_answers   = c("Found something", "Avoiding duplicated work",
+                           "Reused/built on existing tools/analysis", "Time savings"),
 
   # Institutions are shown as "N+", rounded down to a multiple of this
   institutions_round_down_to = 50,
-
-  # Survey: trend arrows show "no change" below these absolute differences
-  trend_threshold_points = 3,
-  trend_threshold_count  = 2,
 
   # Community Pulse Survey rounds. Column numbers refer to the raw export
   # (header in row 1). Only these columns are kept at ingest; free-text and
@@ -89,8 +148,8 @@ cfg <- list(
 activity_levels <- c("Active", "Dormant", "Uninterested")
 activity_labels <- c(
   Active       = sprintf("Active (seen in last %d days)", cfg$active_days),
-  Dormant      = sprintf("Dormant (%d-%d days)", cfg$active_days + 1, cfg$dormant_days),
-  Uninterested = sprintf("Uninterested (over %d days)", cfg$dormant_days)
+  Dormant      = sprintf("Dormant (%d-%d days ago)", cfg$active_days, cfg$dormant_days - 1),
+  Uninterested = sprintf("Uninterested (%d days or more)", cfg$dormant_days)
 )
 
 engagement_levels <- c("High", "Moderate", "Barely")

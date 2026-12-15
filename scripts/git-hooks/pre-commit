@@ -1,7 +1,7 @@
 #!/bin/bash
 # Refuses to commit files that must stay on this machine, even when added with git add -f.
 
-blocked='^(\.cleanup-log\.md|\.claude/|data/|reports/|docs/)|\.(csv|tsv|rds|rda|RData|xlsx|xls|zip)$|(^|/)\.(Renviron|env)$'
+blocked='^(\.claude/|data/|reports/|docs/)|\.(csv|tsv|rds|rda|RData|xlsx|xls|zip)$|(^|/)\.(Renviron|env)$'
 
 bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E "$blocked")
 if [ -n "$bad" ]; then

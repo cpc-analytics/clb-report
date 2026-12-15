@@ -1,80 +1,20 @@
-# Ingest step: turns raw forum exports into the minimised files the report reads.
+# Ingest step: turns raw exports (country files, surveys) into the minimised files the report reads,
+# and renames forum query downloads.
 #
-# Run after every manual export, before rendering anything:
+# Run after saving new files, before rendering anything:
 #   Rscript scripts/ingest-data.R               # new files only
 #   Rscript scripts/ingest-data.R --force       # rebuild every clean file
 #   Rscript scripts/ingest-data.R --delete-raw  # also delete raw files once ingested
 #
-# Raw exports (data/raw/, or CLB_RAW_DIR) are read here and nowhere else. Only an explicit
-# allowlist of columns is carried over. E-mail and username serve the member definition
-# and the e-mail domain, then are dropped. Timestamps are reduced to calendar dates.
+# Raw exports (data/raw/, or CLB_RAW_DIR) are read here and nowhere else. Only the columns the
+# report needs are carried over.
 
 source(here::here("R", "config.R"))
 source(here::here("R", "metrics.R"))
 library(readr)
 library(stringr)
 
-# ---- Column allowlists -----------------------------------------------------
-
-weekly_required <- c(
-  "id", "username", "email", "group_names",
-  "created_at", "last_seen_at", "last_posted_at",
-  "time_read", "topics_entered", "posts_read_count",
-  "likes_given", "topic_count", "post_count", "likes_received"
-)
-
 # ---- Transformations (pure, no file access) --------------------------------
-
-# E-mail domain, lower case, without common mail-server prefixes
-email_domain <- function(email) {
-  d <- tolower(str_extract(as.character(email), "(?<=@)[^>@\\s]+"))
-  d <- str_remove_all(d, "^mail\\.|^smtp\\.|^webmail\\.")
-  ifelse(is.na(d) | d == "", NA_character_, d)
-}
-
-is_who_domain <- function(domain) {
-  !is.na(domain) & (domain == cfg$who_domain | endsWith(domain, paste0(".", cfg$who_domain)))
-}
-
-# Member definition and column reduction for one weekly user export
-minimize_members <- function(raw) {
-  missing <- setdiff(weekly_required, names(raw))
-  if (length(missing) > 0) {
-    stop("Export is missing column(s): ", paste(missing, collapse = ", "), call. = FALSE)
-  }
-
-  members <- raw %>%
-    filter(!(username %in% cfg$system_usernames),
-           !(email %in% cfg$placeholder_emails))
-
-  domain <- email_domain(members$email)
-
-  clean <- tibble(
-    id               = as.integer(members$id),
-    created_date     = parse_date_utc(members$created_at),
-    last_seen_date   = parse_date_utc(members$last_seen_at),
-    last_posted_date = parse_date_utc(members$last_posted_at),
-    time_read        = as.numeric(members$time_read),
-    topics_entered   = as.numeric(members$topics_entered),
-    posts_read_count = as.numeric(members$posts_read_count),
-    likes_given      = as.numeric(members$likes_given),
-    topic_count      = as.numeric(members$topic_count),
-    post_count       = as.numeric(members$post_count),
-    likes_received   = as.numeric(members$likes_received),
-    group_names      = as.character(members$group_names),
-    email_domain     = domain,
-    is_who           = is_who_domain(domain)
-  )
-
-  # A date column that is entirely missing means the timestamp format was not understood
-  for (col in c("created_date", "last_seen_date")) {
-    if (nrow(clean) > 0 && all(is.na(clean[[col]]))) {
-      stop("Could not read dates in column '", col, "'. Check the export format.", call. = FALSE)
-    }
-  }
-  stop_if_identifiers(clean, "minimised output")
-  clean
-}
 
 # Survey export: keep only the configured answer columns (by position)
 minimize_survey <- function(raw, rnd) {
@@ -113,6 +53,39 @@ check_survey_answers <- function(out, rnd) {
   invisible(out)
 }
 
+# M&E survey export (tab cfg$me_survey_tab of data/raw/survey/me-survey-<YY>H<N>.xlsx): only the
+# answer columns in cfg$me_survey_questions, found by the start of the question and renamed. Every
+# other column (e-mail, name, contact, free text) is dropped here. Rows without an Id (guidance
+# lines) are dropped; the completion time is reduced to a date. Stops if a kept value looks like an
+# e-mail address, so a shifted layout cannot carry one into data/clean/.
+minimize_me_survey <- function(raw, what = "survey") {
+  heads <- trimws(gsub("\\s+", " ", names(raw)))
+  qs <- cfg$me_survey_questions
+  pick <- vapply(qs, function(q) {
+    hit <- which(startsWith(tolower(heads), tolower(q)))
+    if (length(hit) == 0) NA_integer_ else hit[1]
+  }, integer(1))
+  if (anyNA(pick)) {
+    stop(what, ": no column starting with: ", paste(sprintf("\"%s\"", qs[is.na(pick)]), collapse = "; "),
+         ".\nColumns in the tab: ", paste(sprintf("\"%s\"", heads), collapse = "; "),
+         "\nUpdate me_survey_questions in R/config.R.", call. = FALSE)
+  }
+  out <- tibble::as_tibble(stats::setNames(lapply(pick, function(j) raw[[j]]), names(pick)))
+  completed <- out$completed
+  out$completed <- if (inherits(completed, c("POSIXct", "Date"))) as.Date(completed) else
+    suppressWarnings(as.Date(as.POSIXct(as.character(completed), tz = "UTC")))
+  out <- out %>%
+    dplyr::mutate(dplyr::across(-completed, ~ dplyr::na_if(trimws(as.character(.x)), ""))) %>%
+    dplyr::filter(!is.na(suppressWarnings(as.integer(id))))
+  has_mail <- vapply(out, function(x) any(grepl("[^@\\s]+@[^@\\s]+\\.[A-Za-z]", as.character(x), perl = TRUE)), logical(1))
+  if (any(has_mail)) {
+    stop(what, ": column(s) ", paste(names(out)[has_mail], collapse = ", "),
+         " hold an e-mail address. The export layout may have changed; nothing was written.", call. = FALSE)
+  }
+  stop_if_identifiers(out, what)
+  out
+}
+
 # Country-per-member file: country only
 minimize_geo <- function(raw) {
   if (!"country" %in% names(raw)) stop("Geo file has no 'country' column.", call. = FALSE)
@@ -126,9 +99,11 @@ write_clean <- function(df, path) {
   write_csv(df, path)
 }
 
-# A raw file is (re)ingested when there is no clean file yet, or the raw file is newer
+# A raw file is (re)ingested when there is no clean file yet, or the raw file's date differs from the
+# clean file's (which is given the raw file's date when written): a replaced raw file is picked up
+# even when its date is older, as after a copy that keeps the original date
 needs_ingest <- function(raw, clean, force = FALSE) {
-  force || !file.exists(clean) || file.mtime(raw) > file.mtime(clean)
+  force || !file.exists(clean) || abs(as.numeric(difftime(file.mtime(raw), file.mtime(clean), units = "secs"))) > 1
 }
 
 # Applies `fn` to each raw file, writing the result under dir_clean.
@@ -145,6 +120,7 @@ ingest_files <- function(files, out_path, read_fn, fn, force, label) {
     raw   <- read_fn(f)
     clean <- fn(raw, f)
     write_clean(clean, out)
+    Sys.setFileTime(out, file.mtime(f))
     message(label, ": ", basename(f), " -> ", nrow(clean), " rows kept of ", nrow(raw),
             " (", ncol(clean), " columns)")
     done <- c(done, f)
@@ -152,19 +128,65 @@ ingest_files <- function(files, out_path, read_fn, fn, force, label) {
   done
 }
 
+
+# Standard name (<query>-YYYY-MM-DD.csv) for a forum query download in data/forum-stats/, such as
+# kpi-history@collaboratory-who-int-2026-12-14.dcqresult.csv, or NA if not recognised.
+# The query names are cfg$forum_queries.
+forum_query_name <- function(file) {
+  for (query in cfg$forum_queries) {
+    m <- str_match(file, paste0("^", query, "@.*-(\\d{4}-\\d{2}-\\d{2})\\.dcqresult\\.csv$"))
+    if (!is.na(m[1, 1])) return(sprintf("%s-%s.csv", query, m[1, 2]))
+  }
+  NA_character_
+}
+
+# Renames the downloads in `dir` that `name_fn` recognises. Never overwrites an existing file.
+rename_downloads <- function(dir, name_fn, label) {
+  if (!dir.exists(dir)) return(invisible(character(0)))
+  files <- list.files(dir, pattern = "\\.csv$")
+  new   <- vapply(files, name_fn, character(1), USE.NAMES = FALSE)
+  todo  <- !is.na(new) & new != files
+  for (i in which(todo)) {
+    if (file.exists(file.path(dir, new[i]))) {
+      message(label, ": ", files[i], " not renamed, ", new[i], " already exists")
+      todo[i] <- FALSE
+      next
+    }
+    file.rename(file.path(dir, files[i]), file.path(dir, new[i]))
+    message(label, ": ", files[i], " -> ", new[i])
+  }
+  invisible(new[todo])
+}
+
+# Renames freshly downloaded forum query results to the names R/read-data.R expects
+standardize_forum_queries <- function(dir = cfg$dir_forum_stats) rename_downloads(dir, forum_query_name, "forum query")
+
+# Forum query downloads are cumulative, not snapshots: the newest file of each
+# kind holds everything the older ones do. Keeps the newest (by the date in the name), removes
+# the rest, and returns the removed file names. `kinds` are the file name starts.
+prune_superseded <- function(dir, kinds, label) {
+  removed <- character(0)
+  if (!dir.exists(dir)) return(invisible(removed))
+  for (kind in kinds) {
+    pattern <- paste0("^", kind, "-(\\d{4}-\\d{2}-\\d{2})\\.csv$")
+    files <- list.files(dir, pattern = pattern)
+    if (length(files) < 2) next
+    dates <- str_match(files, pattern)[, 2]     # ISO dates sort as text
+    old   <- files[dates < max(dates)]
+    file.remove(file.path(dir, old))
+    message(label, ": removed older ", paste(old, collapse = ", "), " (kept ", kind, "-", max(dates), ".csv)")
+    removed <- c(removed, old)
+  }
+  invisible(removed)
+}
+
 ingest_all <- function(force = FALSE, delete_raw = FALSE) {
+  standardize_forum_queries()
+  prune_superseded(cfg$dir_forum_stats, c(cfg$forum_queries, cfg$github_file), "forum query")
   if (!dir.exists(cfg$dir_raw)) stop("Raw folder not found: ", cfg$dir_raw, call. = FALSE)
   ingested <- character(0)
 
-  weekly <- list.files(cfg$dir_raw, pattern = "^users-\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
-  ingested <- c(ingested, ingest_files(
-    weekly,
-    out_path = function(f) file.path(cfg$dir_clean, basename(f)),
-    read_fn  = function(f) read_csv(f, col_select = any_of(weekly_required), show_col_types = FALSE),
-    fn       = function(raw, f) minimize_members(raw),
-    force = force, label = "weekly"))
-
-  geo <- list.files(cfg$dir_raw, pattern = "^output_with_country(_q[1-4])?\\.csv$", full.names = TRUE)
+  geo <- list.files(cfg$dir_raw, pattern = "^output_with_country(_\\d{4}_q[1-4]|_q[1-4])?\\.csv$", full.names = TRUE)
   ingested <- c(ingested, ingest_files(
     geo,
     out_path = function(f) file.path(cfg$dir_clean, sub("^output_with_country", "geo-country", basename(f))),
@@ -186,6 +208,22 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
       fn       = function(raw, f) minimize_survey(raw, rnd),
       force = force, label = "survey"))
   }
+
+  me_survey <- list.files(file.path(cfg$dir_raw, "survey"), pattern = cfg$me_survey_file, full.names = TRUE)
+  me_survey <- me_survey[grepl("\\.xlsx$", me_survey)]
+  ingested <- c(ingested, ingest_files(
+    me_survey,
+    out_path = function(f) file.path(cfg$dir_clean, "survey", sub("\\.xlsx$", ".csv", basename(f))),
+    read_fn  = function(f) {
+      tabs <- readxl::excel_sheets(f)
+      if (!cfg$me_survey_tab %in% tabs) {
+        stop(basename(f), " has no tab \"", cfg$me_survey_tab, "\" (tabs: ", paste(tabs, collapse = ", "), ").",
+             call. = FALSE)
+      }
+      readxl::read_excel(f, sheet = cfg$me_survey_tab)
+    },
+    fn       = function(raw, f) minimize_me_survey(raw, basename(f)),
+    force = force, label = "me survey"))
 
   if (delete_raw && length(ingested) > 0) {
     file.remove(ingested)

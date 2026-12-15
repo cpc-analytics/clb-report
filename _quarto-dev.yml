@@ -1,0 +1,8 @@
+# Local profile for working on draft pages (see "drafts" in _quarto.yml): shows them in full.
+#   quarto preview pages/me.qmd --profile dev
+# Never publish with this profile; a plain quarto render / quarto publish keeps drafts empty.
+website:
+  draft-mode: visible
+# Text of the draft banner at the top of draft pages (only drafts show it)
+language:
+  draft: "Draft: KPIs and numbers are subject to change"
