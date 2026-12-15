@@ -18,7 +18,7 @@ institution_count <- institution_summary(today_domains)$institutions
 
 ```
 
-Members are connecting from **`r geo$n_countries` countries**, based on IP address data. This is an approximation: it can differ from where members live, for example because of travel or VPN use.
+Members are connecting from **`r geo$n_countries` countries**, based on IP address data. This provides a practical proxy for member distribution, though it may differ from self-reported country of residence. Data may reflect variance in locations due to travel or VPN use.
 
 ```{r}
 #| label: geo-map
@@ -70,7 +70,7 @@ map_plot +
 
 ### Regional Reach
 
-Collaboratory members come from `r if (geo$n_regions == 6) "all six" else paste(geo$n_regions, "of the six")` WHO regions. The charts show the share of members in each region, and the share of countries.
+`r if (geo$n_regions == 6) "All WHO regions are represented among Collaboratory members." else paste0("Collaboratory members are represented in ", geo$n_regions, " of the six WHO regions.")` The charts show the percentage of members in each region, as well as the distribution of represented countries across regions.
 
 ```{r}
 #| label: region-member-share
@@ -90,7 +90,7 @@ plot_share_bar(shares, "who_region", "pct_countries", region_fills,
 
 ### Institutions {#int-rep}
 
-Collaboratory members come from **`r format_institutions(institution_count)` institutions worldwide**, based on e-mail domains (personal e-mail providers such as Gmail are not counted). The chart shows the proportion of members with WHO-affiliated addresses (@who.int) compared with other institutions.
+Collaboratory members come from **`r format_institutions(institution_count)` institutions worldwide**, based on email domain data (personal email providers such as Gmail are not counted). The chart shows the proportion of members with WHO-affiliated addresses (@who.int) compared with other institutions. While WHO staff make up a significant share, the platform also includes a broader network of global health professionals and organizations.
 
 ```{r}
 #| label: who-affiliated-share
@@ -102,8 +102,8 @@ plot_share_bar(who_share(today_domains), "domain", "pct",
 
 ### Disciplines {#dis-rep}
 
-Members’ disciplines are **not reported yet**. Collecting data on members’ roles and expertise is planned.
+Member disciplinary information is **currently unreported**. Collecting data on members’ professional roles and expertise is planned to provide insights into the range of disciplines represented across the Collaboratory community.
 
 ### Gender Distribution {#gen-ratio}
 
-Members’ gender is **not reported yet**.
+Gender information for members is **currently unreported**. Collecting these data will help monitor diversity and inclusivity across the Collaboratory community.

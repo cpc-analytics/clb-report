@@ -26,7 +26,7 @@ retention_text <- if (is.na(retention_latest$share)) {
 
 ### New Members {#no-member}
 
-Monthly signups show the number of accounts created on Collaboratory each complete month. The cumulative view adds them up over time. It counts signups from the forum's daily statistics, so its total differs from the number of members on the Overview, which leaves out system accounts and accounts no longer on the forum.
+Monthly signups show the number of new members joining Collaboratory, reflecting platform growth trends. The cumulative view illustrates total membership over time. Signups come from the forum’s daily statistics, so the total can differ slightly from the member count on the Overview.
 
 ```{r}
 #| label: monthly-signups-charts
@@ -39,4 +39,4 @@ plot_trend(signups_monthly_filtered %>% arrange(Month) %>% mutate(Cumulative = c
 
 ### Longterm Retention {#long-ret}
 
-Longterm retention measures the proportion of members who have logged in at least once every `r cfg$retention_gap_days` days over the past `r round(cfg$retention_window_days / 365 * 12)` months, among members whose account is at least that old. `r retention_text`
+Longterm retention measures the proportion of members who have logged in at least once every `r cfg$retention_gap_days` days over the past `r round(cfg$retention_window_days / 365 * 12)` months, highlighting consistent participation. Only members whose accounts are at least that old are included. `r retention_text`

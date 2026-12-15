@@ -19,7 +19,7 @@ geo <- geo_latest()
 
 ```
 
-This report follows Collaboratory’s key performance indicators (KPIs) and platform figures, so the Secretariat can track progress against targets and see trends. Each chart and table shows the date of its data. Charts can be copied into presentations and reports.
+This **web-based report** serves as the central resource for monitoring Collaboratory’s key performance indicators (KPIs) and platform metrics. Designed for streamlined, data-driven decision-making, it allows the Secretariat to track progress against targets, identify trends, and extract actionable insights. All metrics are **updated weekly**, and all visualizations are structured for clarity and easy inclusion in presentations, reports, or strategic communications.
 
 ### Overview
 
@@ -43,11 +43,11 @@ This report follows Collaboratory’s key performance indicators (KPIs) and plat
 
 As of **`r fmt_date(history_date, text = TRUE)`**, Collaboratory brings together **`r total_users` members** across **`r count_network` `r ngettext(count_network, "network", "networks")`** and **`r count_cop` `r ngettext(count_cop, "community", "communities")` of practice**, connecting from **`r geo$n_countries` countries** and **`r institutions_label` institutions** worldwide.
 
-In the past `r cfg$posting_days` days, **`r users_joined_last_month` new members** joined the platform.
+Over the past `r fmt_window()`, **`r users_joined_last_month` new members** have joined the platform, contributing to ongoing growth and engagement.
 
 ### Key Performance Indicators
 
-A KPI that meets its target is shown in green. Hover over a card for its definition, and click it for trends and details. Cards marked “Not yet reported” show where data will be added.
+Key Performance Indicators (KPIs) provide a standardized framework to monitor and evaluate progress. Indicators that meet current targets are shown in green. For each KPI, you can explore trends and detailed breakdowns in the subsequent report sections by clicking on the squares and hovering over elements to view definitions and targets. Some indicators are currently unreported, but they are included to highlight areas for future data collection.
 
 ```{=html}
 <div class="stats-grid">

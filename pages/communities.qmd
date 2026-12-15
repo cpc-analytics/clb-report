@@ -33,7 +33,7 @@ source(here::here("R", "table-theme.R"), echo = FALSE)
 ```
 ### Network, Community of Practice, and Group Sizes {#com-met}
 
-Groups are listed under their parent Network or Community of Practice (CoP). CoPs that belong to Networks are shown separately and not counted in the Network total. Group members are included in their parent Network or CoP count.
+Membership counts are organized as follows: Groups are listed under their parent Network or Communities of Practice (CoP). CoPs that belong to Networks are shown separately and not counted in the Network total. Group members are included in their parent Network or CoP count.
 
 ```{r}
 #| label: community-sizes-table
@@ -46,7 +46,7 @@ htmltools::tags$p(
 
 ### Engagement in the Largest Communities of Practice
 
-The five largest communities of practice, with activity in their subgroups included. More are listed when communities tie for fifth place.
+The table below summarizes activity in the five largest Collaboratory communities of practice, including participation and engagement within their subgroups. Where communities tie for fifth place, all of them are listed.
 
 ```{r}
 #| label: top-cops-table

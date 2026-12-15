@@ -45,6 +45,9 @@ fmt_num <- function(x, digits = 1) {
   formatC(x, format = "f", digits = digits, big.mark = ",")
 }
 
+# A window of days in page text: "month" at 30 days, otherwise "N days" ("over the past month").
+fmt_window <- function(days = cfg$posting_days) if (days == 30) "month" else paste(days, "days")
+
 # Dates, no leading zero. Default is WHO style: "6 October 2026"; abbreviate = TRUE gives
 # "6 Oct 2026" (table headers). text = TRUE gives "October 6, 2026" for running text.
 fmt_date <- function(d, abbreviate = FALSE, text = FALSE) {

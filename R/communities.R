@@ -126,10 +126,10 @@ cop_membership_summary <- cop_counts %>%
     TRUE        ~ "4+ CoPs"
   ),
   order = pmin(n_cops, 4)) %>%
-  count(order, Membership, name = "Number of Members") %>%
+  count(order, Membership, name = "Number of Users") %>%
   arrange(order) %>%
-  mutate(`Percentage of All Members` = fmt_pct(100 * `Number of Members` / sum(`Number of Members`))) %>%
-  select(Membership, `Number of Members`, `Percentage of All Members`)
+  mutate(`Percentage of Total Users` = fmt_pct(100 * `Number of Users` / sum(`Number of Users`))) %>%
+  select(Membership, `Number of Users`, `Percentage of Total Users`)
 
 # ---- Communities page --------------------------------------------------------
 
@@ -200,7 +200,7 @@ top_cops_activity <- function(df_cop, community_tags) {
     left_join(community_tags %>% select(Tags, Display_Name), by = "Tags") %>%
     transmute(Tags,
               Community = if_else(is.na(Display_Name) | Display_Name == "", Name, Display_Name),
-              Members)
+              Users = Members)
   top <- top %>%
     left_join(cop_category_activity(top$Tags, cfg$cop_categories, categories, categories), by = "Tags") %>%
     select(-Tags) %>%

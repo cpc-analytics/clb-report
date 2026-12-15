@@ -24,9 +24,9 @@ active_now <- kpi_weekly %>% slice_max(week, n = 1)
 
 ### Active Members {#active-members}
 
-**`r fmt_n(active_now$active_count)`** out of **`r fmt_n(active_now$total_user_count)`** members were active, which is **`r fmt_pct(active_now$prop_active * 100)`** of all members. The target is **≥ `r round(cfg$target_active * 100)`%**.
+**`r fmt_n(active_now$active_count)`** out of **`r fmt_n(active_now$total_user_count)`** users were active, which is **`r fmt_pct(active_now$prop_active * 100)`** of the community. The target for this indicator is set as **≥ `r round(cfg$target_active * 100)`%**.
 
-The proportion of active members reflects members who logged in **at least once within the past `r cfg$active_days` days**, measured each week. Members who have not logged in during that `r cfg$active_days`-day window are considered inactive (dormant or uninterested).
+The proportion of active members reflects users who logged in **at least once within the past `r cfg$active_days` days**, based on weekly snapshots. Members who have not logged in during that `r cfg$active_days`-day window are considered inactive (dormant or uninterested).
 
 ```{r}
 #| label: active-members-trend
@@ -39,9 +39,9 @@ plot_trend(active_kpi_plot, "week", "prop_active", "Active Members",
 
 ### Posting Activity {#posting-act}
 
-**`r fmt_pct(latest_kpi$posting)`** of members posted in a forum topic in the past `r cfg$posting_days` days.
+**`r fmt_pct(latest_kpi$posting)`** of members posted at least once in the most recent `r fmt_window()`.
 
-Posting activity is measured each week, over the `r cfg$posting_days` days before the date. Private messages are not counted.
+Posting activity tracks sustained member interaction with the platform by measuring the proportion of users who post at least once per `r fmt_window()` through Collaboratory channels. Private messages are not counted.
 
 ```{r}
 #| label: posting-activity-trend
@@ -57,7 +57,7 @@ plot_trend(posting_kpi_plot, "week", "prop_active_posters", "Posting Activity",
   )
 ```
 
-The number of topics, posts and likes each complete month shows community activity over time. Private messages are not counted.
+The volume of posts, likes, and topics reflects total community activity over time.
 
 ```{r}
 #| label: monthly-activity-chart
@@ -79,14 +79,14 @@ combined_monthly %>%
 
 ### Engagement {#engagement}
 
-The tables below compare two dates `r cfg$posting_days` days apart: average activity per member, members by activity, and members by engagement level. Members are classified by their last visit:
+Monthly engagement metrics provide an overview of user activity on the forum. These include averages for user activity, along with user counts by activity and engagement level. Users are classified by recency of activity:
 
 -   **Active**: last seen within `r cfg$active_days` days
 -   **Dormant**: last seen `r cfg$active_days`–`r cfg$dormant_days - 1` days ago
 -   **Uninterested**: last seen `r cfg$dormant_days` or more days ago
--   **Unknown**: never visited (listed only when there are any)
+-   **Unknown**: never visited
 
-Engagement intensity is based on the time a member spent reading: the monthly average over the past `r cfg$engagement_days` days, so one quiet month does not move a member down. Based on this measure, members are categorized as:
+Engagement intensity is assessed based on the average time a user spends reading per month, averaged over the past `r cfg$engagement_days` days, enabling comparison across all users. Based on this measure, users are categorized as:
 
 -   **Highly Engaged**: `r cfg$engagement_high` or more minutes per month
 -   **Moderately Engaged**: between `r cfg$engagement_moderate` and `r cfg$engagement_high` minutes per month
@@ -95,7 +95,7 @@ Engagement intensity is based on the time a member spent reading: the monthly av
 ::: panel-tabset
 #### Engagement Metrics {#engagement-metrics}
 
-Averages are per member, over the `r cfg$posting_days` days before each date. Note that the monthly change for activity and engagement reflects increases or decreases in absolute numbers, and does not indicate changes in their proportional share of the user base.
+All figures reflect month-over-month changes to support interpretation of longer-term trends. Note that the monthly change for activity and engagement reflects increases or decreases in absolute numbers, and does not indicate changes in their proportional share of the user base.
 
 ```{r}
 #| label: table-engagement-metrics
@@ -114,7 +114,7 @@ tables_all$engagement %>% kable_monthly("Members by engagement level")
 
 #### Engagement Metrics without the Secretariat
 
-The tables below repeat those in the first tab, leaving out members of the Secretariat group.
+The following tables replicate the previous engagement analysis but exclude users affiliated with the Secretariat. This adjustment allows for a clearer view of engagement patterns among the broader user base, without the influence of highly active administrative accounts.
 
 ```{r}
 #| label: table-engagement-metrics-no-secretariat
@@ -149,7 +149,7 @@ plot_share_bar(engagement_level_shares(engagement_weekly), "Category", "pct",
 
 ### Collaborative Resources and Repositories
 
-Code and resources the communities share in the public repositories of the WHO-Collaboratory organisation on GitHub.
+Members share resources and tools through Collaboratory, highlighting collaboration and the exchange of knowledge within the community. Figures come from the public repositories of the WHO-Collaboratory organisation on GitHub.
 
 ```{r}
 #| label: repository-figures

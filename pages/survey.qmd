@@ -34,7 +34,7 @@ if (is.null(jun) || is.null(dec)) {
 
 ### Member Survey
 
-Collaboratory surveys its members about twice a year. The 2025 rounds were the **Community Pulse Survey**, with four short questions on satisfaction and the value of Collaboratory. From the second half of 2026, the survey follows the M&E framework and asks other questions. Select a tab to see each round, newest first.
+The **Community Pulse Survey** is circulated periodically with four short questions to gauge member sentiment and the value Collaboratory provides. From the second half of 2026, the survey follows the M&E framework, with a different set of questions. Select a tab below to view results from each round.
 
 ::: {.panel-tabset}
 
@@ -134,7 +134,7 @@ ggplot(jun$value, aes(x = Question, y = pct_signed, fill = Response)) +
 
 ### Trends at a Glance
 
-A comparison between survey rounds. The number of responses differs from round to round, so shifts are indicative.
+A directional comparison between survey rounds. Note: the rounds had different sample sizes, so shifts should be interpreted as indicative rather than definitive.
 
 ```{r}
 #| label: survey-trends

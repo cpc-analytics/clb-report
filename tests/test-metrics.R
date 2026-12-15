@@ -101,4 +101,5 @@ cat("ALL OK\n")
 # KPI card: green at or above the target, white below it or without a value
 stopifnot(kpi_class(0.30, 0.3) == "stats-number-green", kpi_class(0.29, 0.3) == "stats-number-white",
           kpi_class(NA, 0.3) == "stats-number-white")
+stopifnot(fmt_window(30) == "month", fmt_window(28) == "28 days")
 cat("kpi_class OK\n")
