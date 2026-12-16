@@ -1,5 +1,5 @@
 ---
-subtitle: 'WHO Hub for Pandemic and Epidemic Intelligence · `r source(here::here("R", "config.R")); source(here::here("R", "metrics.R")); source(here::here("R", "read-data.R")); latest_data_date_label()`'
+subtitle: 'WHO Hub for Pandemic and Epidemic Intelligence · `r source(here::here("R", "shared", "config.R")); source(here::here("R", "shared", "metrics.R")); source(here::here("R", "shared", "read-data.R")); latest_data_date_label()`'
 title: "Collaboratory Report"
 format: html
 editor: visual
@@ -11,10 +11,10 @@ css: assets/styles.css
 #| include: false
 # Load setup script
 library(tidyverse)
-source(here::here("R", "load-data.R"), echo = FALSE)
-source(here::here("R", "kpis.R"), echo = FALSE)
-source(here::here("R", "communities.R"), echo = FALSE)
-source(here::here("R", "geo.R"), echo = FALSE)
+source(here::here("R", "shared", "members.R"), echo = FALSE)
+source(here::here("R", "report", "weekly-kpis.R"), echo = FALSE)
+source(here::here("R", "report", "communities.R"), echo = FALSE)
+source(here::here("R", "report", "regions.R"), echo = FALSE)
 geo <- geo_latest()
 
 ```

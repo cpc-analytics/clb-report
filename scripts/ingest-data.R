@@ -9,8 +9,8 @@
 # Raw exports (data/raw/, or CLB_RAW_DIR) are read here and nowhere else. Only the columns the
 # report needs are carried over.
 
-source(here::here("R", "config.R"))
-source(here::here("R", "metrics.R"))
+source(here::here("R", "shared", "config.R"))
+source(here::here("R", "shared", "metrics.R"))
 library(readr)
 library(stringr)
 
@@ -68,7 +68,7 @@ minimize_me_survey <- function(raw, what = "survey") {
   if (anyNA(pick)) {
     stop(what, ": no column starting with: ", paste(sprintf("\"%s\"", qs[is.na(pick)]), collapse = "; "),
          ".\nColumns in the tab: ", paste(sprintf("\"%s\"", heads), collapse = "; "),
-         "\nUpdate me_survey_questions in R/config.R.", call. = FALSE)
+         "\nUpdate me_survey_questions in R/shared/config.R.", call. = FALSE)
   }
   out <- tibble::as_tibble(stats::setNames(lapply(pick, function(j) raw[[j]]), names(pick)))
   completed <- out$completed
@@ -158,7 +158,7 @@ rename_downloads <- function(dir, name_fn, label) {
   invisible(new[todo])
 }
 
-# Renames freshly downloaded forum query results to the names R/read-data.R expects
+# Renames freshly downloaded forum query results to the names R/shared/read-data.R expects
 standardize_forum_queries <- function(dir = cfg$dir_forum_stats) rename_downloads(dir, forum_query_name, "forum query")
 
 # Forum query downloads are cumulative, not snapshots: the newest file of each

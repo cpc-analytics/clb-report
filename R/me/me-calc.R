@@ -110,7 +110,7 @@ me_platform_rows <- list(
   GitHub = tribble(
     ~measure, ~indicator, ~unit, ~format, ~note,
     "repositories", "GitHub repositories", "repositories", "n",
-      "Public repositories of the WHO-Collaboratory organisation at quarter-end; site, sign-in and profile repositories left out (github_exclude in R/config.R).",
+      "Public repositories of the WHO-Collaboratory organisation at quarter-end; site, sign-in and profile repositories left out (github_exclude in R/shared/config.R).",
     "stars", "GitHub stars", "stars", "n", "Stars at quarter-end; stars removed since are not counted. Past quarters need a GitHub token.",
     "forks", "GitHub forks", "forks", "n", "Forks at quarter-end; forks removed since are not counted.",
     "contributors", "GitHub contributors", "people", "n", "People with at least one commit in the quarter (main branches).",

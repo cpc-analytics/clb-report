@@ -7,7 +7,7 @@
 #   institutions           institutions (e-mail domains, personal mail left out) and WHO share, latest date of the history
 #   latest_kpi             latest value of each KPI, in percent
 
-if (!exists("kpi_history")) source(here::here("R", "load-data.R"))
+if (!exists("kpi_history")) source(here::here("R", "shared", "members.R"))
 
 weekly <- history_wide(kpi_history) %>%
   filter(as.integer(history_date - date) %% 7 == 0)   # the weekly dates, not the monthly comparison

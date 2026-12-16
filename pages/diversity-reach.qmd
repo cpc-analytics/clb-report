@@ -9,9 +9,9 @@ editor: visual
 ```{r}
 #| label: setup
 #| include: false
-source(here::here("R", "setup.R"), echo = FALSE)
-source(here::here("R", "load-data.R"), echo = FALSE)
-source(here::here("R", "geo.R"), echo = FALSE)
+source(here::here("R", "shared", "setup.R"), echo = FALSE)
+source(here::here("R", "shared", "members.R"), echo = FALSE)
+source(here::here("R", "report", "regions.R"), echo = FALSE)
 geo <- geo_latest()
 
 institution_count <- institution_summary(today_domains)$institutions

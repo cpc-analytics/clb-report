@@ -140,7 +140,7 @@ survey_results <- setNames(
 )
 
 # ---- M&E survey editions on the Survey page ---------------------------------
-# From the second half of 2026 the survey follows the M&E framework (R/me-survey.R): other questions,
+# From the second half of 2026 the survey follows the M&E framework (R/me/me-survey.R): other questions,
 # and the standard 0-10 Net Promoter Score. These helpers reuse the M&E calculation, so both pages
 # show the same figures.
 

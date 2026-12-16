@@ -15,9 +15,9 @@
 # stars are today's total only. With GITHUB_TOKEN set (a personal token, no scopes needed) stars get
 # their history too.
 
-source(here::here("R", "config.R"))
-source(here::here("R", "metrics.R"))
-source(here::here("R", "quarters.R"))
+source(here::here("R", "shared", "config.R"))
+source(here::here("R", "shared", "metrics.R"))
+source(here::here("R", "shared", "quarters.R"))
 suppressMessages({library(dplyr); library(lubridate)})
 
 gh_get <- function(path, accept = "application/vnd.github+json") {

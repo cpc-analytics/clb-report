@@ -1,7 +1,7 @@
 /* WHO Data Design Language font: Noto Sans (regular 400, semibold 600, bold 700) */
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap');
 
-/* --- Colors: WHO Data Design Language (same values as R/plot-theme.R) --- */
+/* --- Colors: WHO Data Design Language (same values as R/shared/plot-theme.R) --- */
 :root {
   --brand: #008dc9;
   --brand-stronger: #0f2d5b;
@@ -237,7 +237,7 @@ a:hover > .stats-box {
 }
 
 
-/* --- Tables (R/table-theme.R: kable_collab) ---
+/* --- Tables (R/shared/table-theme.R: kable_collab) ---
    One column grid for every table: the first column takes the remaining width, every other
    column has the same fixed width, so stacked tables line up. */
 .collab-title {

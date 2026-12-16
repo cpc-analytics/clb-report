@@ -17,9 +17,9 @@ compare_to <- if ("--compare" %in% args) args[which(args == "--compare") + 1] el
 show_all   <- "--all" %in% args
 if (!grepl("^[A-Za-z0-9_-]+$", label)) stop("Labels use letters, digits, - and _ only.", call. = FALSE)
 
-suppressMessages(suppressWarnings(source(here::here("R", "setup.R"), echo = FALSE)))
-source(here::here("R", "config.R"))
-source(here::here("R", "metrics.R"))
+suppressMessages(suppressWarnings(source(here::here("R", "shared", "setup.R"), echo = FALSE)))
+source(here::here("R", "shared", "config.R"))
+source(here::here("R", "shared", "metrics.R"))
 
 dir_checks <- here::here("data", "checks")
 check_file <- function(lbl) file.path(dir_checks, paste0("headlines-", lbl, ".tsv"))
@@ -49,8 +49,8 @@ section <- function(name, code) {
 }
 
 section("overview", {
-  suppressWarnings(source(here::here("R", "load-data.R"), echo = FALSE))
-  source(here::here("R", "kpis.R"), echo = FALSE)
+  suppressWarnings(source(here::here("R", "shared", "members.R"), echo = FALSE))
+  source(here::here("R", "report", "weekly-kpis.R"), echo = FALSE)
   add("overview", "history_date", history_date)
   add("overview", "members", total_users)
   add("overview", "new_members", users_joined_last_month)
@@ -65,7 +65,7 @@ section("overview", {
 })
 
 section("communities", {
-  source(here::here("R", "communities.R"), echo = FALSE)
+  source(here::here("R", "report", "communities.R"), echo = FALSE)
   add("communities", "networks", count_network)
   add("communities", "cops", count_cop)
   add("communities", "groups", count_group)
@@ -74,7 +74,7 @@ section("communities", {
 })
 
 section("representation", {
-  source(here::here("R", "geo.R"), echo = FALSE)
+  source(here::here("R", "report", "regions.R"), echo = FALSE)
   geo <- geo_latest(); region_summary <- geo$region_summary
   add("representation", "countries", geo$n_countries)
   add("representation", "regions", geo$n_regions)
@@ -94,7 +94,7 @@ section("engagement", {
   act <- history_levels(now, "seen_", activity_levels)
   add_shares("engagement", "activity_", act$level, act$n)
   for (m in grep("^avg_", names(now), value = TRUE)) add("engagement", m, now[[m]])
-  source(here::here("R", "trends.R"), echo = FALSE)
+  source(here::here("R", "report", "monthly-activity.R"), echo = FALSE)
   add("engagement", "forum_stats_date", forum_stats_date)
   add("engagement", "signups_total", sum(signups_monthly_filtered$Total_Signups, na.rm = TRUE))
   for (col in c("Total_Posts", "Total_Likes", "Total_Topics")) {
@@ -103,7 +103,7 @@ section("engagement", {
 })
 
 section("survey", {
-  source(here::here("R", "survey.R"), echo = FALSE)
+  source(here::here("R", "report", "survey.R"), echo = FALSE)
   for (s in survey_results) {
     p <- paste0(s$id, "_")
     add("survey", paste0(p, "responses"), s$n)
@@ -117,9 +117,9 @@ section("survey", {
 })
 
 section("me", {
-  source(here::here("R", "quarters.R"), echo = FALSE)
-  source(here::here("R", "geo.R"), echo = FALSE)
-  source(here::here("R", "me.R"), echo = FALSE)
+  source(here::here("R", "shared", "quarters.R"), echo = FALSE)
+  source(here::here("R", "report", "regions.R"), echo = FALSE)
+  source(here::here("R", "me", "load.R"), echo = FALSE)
   connection_of <- function(df) {
     cc <- cross_community(df, parent_lookup, top_cop_tags)
     tibble(multi = as.integer(cc$multi), multi_share = cc$share)

@@ -1,7 +1,7 @@
 -- Data Explorer query "communities": every forum category with its parent and all-time activity,
 -- counts only, no member data. Download the result into data/forum-stats/ (the ingest script
 -- renames it). The Communities page adds up a CoP's category and every subcategory below it. The
--- category of each CoP is set in cfg$cop_categories (R/config.R).
+-- category of each CoP is set in cfg$cop_categories (R/shared/config.R).
 -- Columns: Category_Id, Category, Parent_Category_Id, Topics, Posts, Likes.
 -- Regular, non-deleted topics and posts by members (user id above 0): no private messages or
 -- moderator actions.

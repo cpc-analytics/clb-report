@@ -1,4 +1,4 @@
-# M&E charts, in the report's chart style (R/plot-theme.R).
+# M&E charts, in the report's chart style (R/shared/plot-theme.R).
 
 # Quarter labels on two lines ("Q1" over "2025"), so many quarters fit a narrow chart
 me_quarter_axis <- function(x) sub(" ", "\n", x)

@@ -1,4 +1,4 @@
-# R/setup.R
+# R/shared/setup.R
 
 
 # Data manipulation & wrangling
@@ -26,5 +26,5 @@ library(ggraph)       # graph visualization
 library(igraph)       # network analysis backend
 
 # Shared plot styling
-source(here::here("R", "plot-theme.R"))
-source(here::here("R", "charts.R"))
+source(here::here("R", "shared", "plot-theme.R"))
+source(here::here("R", "shared", "charts.R"))

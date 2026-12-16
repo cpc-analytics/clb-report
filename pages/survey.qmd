@@ -6,12 +6,12 @@ editor: visual
 ```{r}
 #| label: setup
 #| include: false
-source(here::here("R", "setup.R"), echo = FALSE)
-source(here::here("R", "config.R"), echo = FALSE)
-source(here::here("R", "metrics.R"), echo = FALSE)
-source(here::here("R", "survey.R"), echo = FALSE)
-source(here::here("R", "me-survey.R"), echo = FALSE)
-source(here::here("R", "me-charts.R"), echo = FALSE)
+source(here::here("R", "shared", "setup.R"), echo = FALSE)
+source(here::here("R", "shared", "config.R"), echo = FALSE)
+source(here::here("R", "shared", "metrics.R"), echo = FALSE)
+source(here::here("R", "report", "survey.R"), echo = FALSE)
+source(here::here("R", "me", "me-survey.R"), echo = FALSE)
+source(here::here("R", "me", "me-charts.R"), echo = FALSE)
 
 # One tab per round below, newest first. Pulse round ids are set in config.R; M&E survey editions
 # are found from their files (data/clean/survey/me-survey-<YY>H<N>.csv).

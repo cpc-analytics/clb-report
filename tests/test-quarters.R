@@ -1,7 +1,7 @@
 # Checks for the quarter grid, on made-up dates. No data files are read.
 # Run from the project root: Rscript tests/test-quarters.R
 suppressMessages({library(dplyr); library(tibble); library(lubridate)})
-source(here::here("R", "config.R")); source(here::here("R", "quarters.R"))
+source(here::here("R", "shared", "config.R")); source(here::here("R", "shared", "quarters.R"))
 d <- as.Date
 
 stopifnot(quarter_end(d("2026-05-17")) == d("2026-06-30"), quarter_label(d("2026-10-02")) == "Q4 2026")

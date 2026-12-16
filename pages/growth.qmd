@@ -7,10 +7,10 @@ editor: visual
 ```{r}
 #| label: setup
 #| include: false
-source(here::here("R", "setup.R"), echo = FALSE)
-source(here::here("R", "load-data.R"), echo = FALSE)
-source(here::here("R", "kpis.R"), echo = FALSE)
-source(here::here("R", "trends.R"), echo = FALSE)
+source(here::here("R", "shared", "setup.R"), echo = FALSE)
+source(here::here("R", "shared", "members.R"), echo = FALSE)
+source(here::here("R", "report", "weekly-kpis.R"), echo = FALSE)
+source(here::here("R", "report", "monthly-activity.R"), echo = FALSE)
 
 retention_text <- if (is.na(retention_latest$share)) {
   "No member account is old enough yet to report this indicator."

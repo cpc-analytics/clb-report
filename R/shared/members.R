@@ -6,13 +6,13 @@
 #   today_members               one row per member on history_date with their groups (id, group_names)
 #   total_users, users_joined_last_month
 
-source(here::here("R", "config.R"))
-source(here::here("R", "metrics.R"))
+source(here::here("R", "shared", "config.R"))
+source(here::here("R", "shared", "metrics.R"))
 library(readr)
 library(stringr)
 library(lubridate)
 
-source(here::here("R", "read-data.R"))
+source(here::here("R", "shared", "read-data.R"))
 
 kpi_history   <- read_forum_query(cfg$forum_queries[["history"]])
 kpi_history$date <- as.Date(kpi_history$date)

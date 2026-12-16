@@ -1,5 +1,5 @@
 # Shared design for the web report, following the WHO Data Design Language:
-# colors, font, text sizes and chart themes. Sourced by R/setup.R.
+# colors, font, text sizes and chart themes. Sourced by R/shared/setup.R.
 # Page CSS (assets/styles.css) uses the same colors. See guides/design.md for usage rules.
 
 library(showtext)

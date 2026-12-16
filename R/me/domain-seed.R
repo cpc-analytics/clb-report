@@ -1,7 +1,7 @@
 # Suggested institution names for well-known e-mail domains. scripts/domain-worklist.R uses them to
 # pre-fill new rows of data/reference/domain-institutions.csv; the person maintaining that file
 # reviews and edits them there, and the file always wins. A domain also covers its subdomains.
-# who.int and personal mail providers are handled in R/me-calc.R and are not listed.
+# who.int and personal mail providers are handled in R/me/me-calc.R and are not listed.
 
 domain_institution_seed <- tibble::tribble(
   ~domain,                 ~institution,

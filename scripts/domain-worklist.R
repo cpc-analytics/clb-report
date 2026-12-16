@@ -8,17 +8,17 @@
 #   domain       e-mail domain
 #   institution  the name to show; fill in the blanks. Rows already filled are never changed.
 #   members      members with this domain on that date (a helper, ignored by the report)
-# New domains are added with a blank institution, or with a suggestion from R/domain-seed.R when
+# New domains are added with a blank institution, or with a suggestion from R/me/domain-seed.R when
 # the seed knows the domain. Blank rows are ignored when the report is built. A row also covers
 # the domain's subdomains (a row for ox.ac.uk covers ndm.ox.ac.uk). who.int and personal mail
 # providers need no row. The file stays local (data/ is not tracked). It prints counts only.
 
-source(here::here("R", "config.R"))
-source(here::here("R", "metrics.R"))
-source(here::here("R", "read-data.R"))
-source(here::here("R", "domain-seed.R"))
-source(here::here("R", "quarters.R"))
-source(here::here("R", "me.R"))
+source(here::here("R", "shared", "config.R"))
+source(here::here("R", "shared", "metrics.R"))
+source(here::here("R", "shared", "read-data.R"))
+source(here::here("R", "me", "domain-seed.R"))
+source(here::here("R", "shared", "quarters.R"))
+source(here::here("R", "me", "load.R"))
 library(readr)
 
 worklist <- function(min_members = 1) {

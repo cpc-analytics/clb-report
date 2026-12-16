@@ -1,7 +1,7 @@
 -- Data Explorer query "kpi-history": the report's KPIs on past dates, from the forum's dated
 -- tables, counts and averages only, no member data. Download the result into data/forum-stats/
 -- (the ingest script renames it). The settings are written into the query, each followed by its
--- name in /* */, for example 90 /* active_days */. They match R/config.R (tests/test-metrics.R
+-- name in /* */, for example 90 /* active_days */. They match R/shared/config.R (tests/test-metrics.R
 -- checks): change both together.
 --
 -- Each activity row is read once and attached to the dates whose window it falls in, so the query

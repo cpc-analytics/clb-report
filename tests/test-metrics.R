@@ -1,7 +1,7 @@
 # Checks for the shared metric functions, on small made-up data. No data files are read.
 # Run from the project root: Rscript tests/test-metrics.R
 suppressMessages({library(dplyr); library(tidyr); library(tibble)})
-source(here::here("R", "config.R")); source(here::here("R", "metrics.R"))
+source(here::here("R", "shared", "config.R")); source(here::here("R", "shared", "metrics.R"))
 ref <- as.Date("2026-06-30")
 
 # fmt

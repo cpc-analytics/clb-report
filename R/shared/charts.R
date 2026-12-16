@@ -1,4 +1,4 @@
-# Charts used on more than one page, in the report's chart style (R/plot-theme.R).
+# Charts used on more than one page, in the report's chart style (R/shared/plot-theme.R).
 
 # Values over time as lines. One series: `y` is a column name, drawn in brand blue. Several: `y` is
 # a named vector, legend label = column (c(Topics = "Total_Topics", ...)), in brand, cat0, cat1

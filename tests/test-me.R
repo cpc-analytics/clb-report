@@ -1,8 +1,8 @@
 # Checks for the M&E calculations, on made-up data. No data files are read.
 # Run from the project root: Rscript tests/test-me.R
 suppressMessages({library(dplyr); library(tibble); library(lubridate)})
-source(here::here("R", "config.R")); source(here::here("R", "metrics.R"))
-source(here::here("R", "quarters.R")); source(here::here("R", "me.R"))
+source(here::here("R", "shared", "config.R")); source(here::here("R", "shared", "metrics.R"))
+source(here::here("R", "shared", "quarters.R")); source(here::here("R", "me", "load.R"))
 d <- as.Date
 
 # cqgr: (end / begin)^(1 / n) - 1
@@ -175,7 +175,7 @@ stopifnot(!"new.org" %in% domain_worklist(dm2, exist, seed, min_members = 2)$dom
 stopifnot(identical(domain_worklist(dm2, NULL, NULL)$domain[1:2], c("filled.org", "ox.ac.uk")))   # first run, no seed
 
 # the seed file itself: valid rows, no duplicates, nothing for who.int or personal mail
-source(here::here("R", "domain-seed.R"))
+source(here::here("R", "me", "domain-seed.R"))
 stopifnot(!anyNA(domain_institution_seed), !anyDuplicated(domain_institution_seed$domain),
           !any(domain_institution_seed$domain %in% c(cfg$who_domain, cfg$personal_email_domains)))
 
@@ -528,7 +528,7 @@ stopifnot(tt2$`Q3 2026`[row_of(tt2, "Files and links shared")] == "19",
 cat("me forum queries: all checks passed\n")
 
 # GitHub and WordPress: quarter-end GitHub rows and template rows become Engagement and reach rows
-source(here::here("R", "read-data.R"))
+source(here::here("R", "shared", "read-data.R"))
 gh <- tibble(date = d(c("2026-06-30", "2026-06-30", "2026-09-30", "2026-09-30", "2026-12-15")),
              measure = c("repositories", "stars", "repositories", "stars", "repositories"), value = c(10, 40, 12, 55, 13))
 tpl <- tempfile(fileext = ".xlsx")
