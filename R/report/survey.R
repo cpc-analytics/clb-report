@@ -156,13 +156,10 @@ me_survey_page_questions <- c(
 # The Pulse survey's answer colors (custom_palette): No orange, the middle answer brand blue, Yes dark blue
 me_survey_page_fills <- c(collab$cat1, collab$brand, collab$brand_stronger)
 
-# Tab label of an edition: the month most of its answers came in ("December 2026"), else the edition
+# Tab label of an edition: its closing month, "June 2026" (H1) or "December 2026" (H2), like the
+# Pulse rounds, whenever the answers came in
 me_edition_tab_label <- function(responses, edition) {
-  d <- responses$completed[responses$edition == edition & !is.na(responses$completed)]
-  if (length(d) == 0) return(edition)
-  month <- format(d, "%Y-%m")
-  top <- names(sort(table(month), decreasing = TRUE))[1]
-  format(as.Date(paste0(top, "-01")), "%B %Y")
+  format(responses$ends[responses$edition == edition][1], "%B %Y")
 }
 
 # One edition's tab: responses, Net Promoter Score, and one answer bar per question
