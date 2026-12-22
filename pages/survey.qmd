@@ -14,7 +14,7 @@ source(here::here("R", "me", "me-survey.R"), echo = FALSE)
 source(here::here("R", "me", "me-charts.R"), echo = FALSE)
 
 # One tab per round below, newest first. Pulse round ids are set in config.R; M&E survey editions
-# are found from their files (data/clean/survey/me-survey-<YY>H<N>.csv).
+# are found from their files (data/clean/me-survey-<YY>H<N>.csv).
 jun <- survey_results[["2025-06"]]
 dec <- survey_results[["2025-12"]]
 me_responses <- read_me_surveys()

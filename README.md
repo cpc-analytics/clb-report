@@ -13,7 +13,7 @@ Rscript scripts/install-packages.R
 git config core.hooksPath scripts/git-hooks    # refuses commits of data and local files
 ```
 
-Then copy the local `data/` folder (and `reports/output/me-data-template.xlsx`) into the repository folder; they are never in git.
+Then copy the local `data/` folder into the repository folder; it is never in git.
 
 Each report cycle:
 

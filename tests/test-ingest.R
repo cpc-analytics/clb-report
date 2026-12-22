@@ -74,6 +74,15 @@ file.create(file.path(raw_d, "survey", c("pulse-survey-2025-06.csv", "me-survey-
 stopifnot(identical(raw_exports("^pulse-survey-2025-06\\.csv$", raw_d), file.path(raw_d, "pulse-survey-2025-06.csv")),
           identical(raw_exports(cfg$me_survey_file, raw_d), file.path(raw_d, "survey", "me-survey-26H2.xlsx")),
           length(raw_exports("^nothing$", raw_d)) == 0)
+# clean surveys move up from the old survey/ subfolder, which is then removed; nothing is overwritten
+cl_d <- tempfile("clean"); dir.create(file.path(cl_d, "survey"), recursive = TRUE)
+writeLines("old", file.path(cl_d, "survey", "2025-06.csv")); writeLines("m", file.path(cl_d, "survey", "me-survey-26H2.csv"))
+writeLines("kept", file.path(cl_d, "2025-06.csv"))
+suppressMessages(flatten_clean_surveys(cl_d))
+stopifnot(readLines(file.path(cl_d, "2025-06.csv")) == "kept", file.exists(file.path(cl_d, "me-survey-26H2.csv")),
+          identical(list.files(file.path(cl_d, "survey")), "2025-06.csv"))
+invisible(file.remove(file.path(cl_d, "survey", "2025-06.csv"))); flatten_clean_surveys(cl_d)
+stopifnot(!dir.exists(file.path(cl_d, "survey")))
 # only the newest file of each kind is kept; other files are left alone
 d <- file.path(tempfile("prune")); dir.create(d)
 file.create(file.path(d, c("posts-2026-10-06.csv", "posts-2026-10-27.csv", "posts-2026-10-20.csv",

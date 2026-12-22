@@ -196,6 +196,19 @@ raw_exports <- function(pattern, dir = cfg$dir_raw) {
   files[!duplicated(basename(files))]
 }
 
+# Clean survey files used to be in data/clean/survey/: moves them up to data/clean/ and removes the
+# empty folder. Never overwrites an existing file.
+flatten_clean_surveys <- function(dir = cfg$dir_clean) {
+  old <- file.path(dir, "survey")
+  if (!dir.exists(old)) return(invisible(character(0)))
+  files <- list.files(old, pattern = "\\.csv$")
+  files <- files[!file.exists(file.path(dir, files))]
+  moved <- files[file.rename(file.path(old, files), file.path(dir, files))]
+  if (length(moved) > 0) message("survey: moved to clean/: ", paste(moved, collapse = ", "))
+  if (length(setdiff(list.files(old, all.files = TRUE, no.. = TRUE), ".DS_Store")) == 0) unlink(old, recursive = TRUE)
+  invisible(moved)
+}
+
 # Forum query downloads are cumulative, not snapshots: the newest file of each
 # kind holds everything the older ones do. Keeps the newest (by the date in the name), removes
 # the rest, and returns the removed file names. `kinds` are the file name starts.
@@ -223,6 +236,7 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
   standardize_forum_queries()
   move_forum_queries()
   prune_superseded(cfg$dir_forum_stats, c(cfg$forum_queries, cfg$github_file), "forum query")
+  flatten_clean_surveys()
   ingested <- character(0)
 
   geo <- raw_exports("^output_with_country(_\\d{4}_q[1-4]|_q[1-4])?\\.csv$")
@@ -241,7 +255,7 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
     }
     ingested <- c(ingested, ingest_files(
       f,
-      out_path = function(f) file.path(cfg$dir_clean, "survey", paste0(rnd$id, ".csv")),
+      out_path = function(f) file.path(cfg$dir_clean, paste0(rnd$id, ".csv")),
       read_fn  = function(f) read_csv(f, col_names = FALSE, col_types = cols(.default = "c"),
                                       locale = locale(encoding = "UTF-8"), show_col_types = FALSE),
       fn       = function(raw, f) minimize_survey(raw, rnd),
@@ -252,7 +266,7 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
   me_survey <- me_survey[grepl("\\.xlsx$", me_survey)]
   ingested <- c(ingested, ingest_files(
     me_survey,
-    out_path = function(f) file.path(cfg$dir_clean, "survey", sub("\\.xlsx$", ".csv", basename(f))),
+    out_path = function(f) file.path(cfg$dir_clean, sub("\\.xlsx$", ".csv", basename(f))),
     read_fn  = function(f) {
       tabs <- readxl::excel_sheets(f)
       if (!cfg$me_survey_tab %in% tabs) {

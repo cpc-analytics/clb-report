@@ -7,7 +7,7 @@ cfg <- list(
   # Set CLB_RAW_DIR to keep raw exports outside the repository folder.
   dir_raw    = Sys.getenv("CLB_RAW_DIR", unset = here::here("data", "raw")),
   dir_clean  = here::here("data", "clean"),
-  dir_reference   = here::here("data", "reference"),    # community tags, country codes
+  dir_reference   = here::here("data", "reference"),    # community tags, country codes, M&E template
   dir_forum_stats = here::here("data", "forum-stats"),  # daily forum totals
 
   # Group tag that marks Secretariat staff (used for the "without Secretariat" view)
@@ -89,7 +89,7 @@ cfg <- list(
 
   # M&E hand-collected data (manual data template). Figures of tools without a query or script
   # (WordPress) are read from its "Tool figures by quarter" sheet.
-  me_manual_workbook   = here::here("reports", "output", "me-data-template.xlsx"),
+  me_manual_workbook   = here::here("data", "reference", "me-data-template.xlsx"),
   me_manual_sheet      = "Tool figures by quarter",
   me_pages_sheet       = "WordPress details by quarter",
   me_events_sheet      = "Events and webinars",
@@ -103,7 +103,7 @@ cfg <- list(
   # M&E survey: one export per edition, saved as data/raw/me-survey-<YY>H<N>.xlsx (26H2 =
   # second half of 2026). Ingest reads the tab below and keeps only the answer columns, found by the
   # start of the question; e-mail, name, contact and free text never leave the raw file. The clean
-  # file is data/clean/survey/me-survey-<YY>H<N>.csv.
+  # file is data/clean/me-survey-<YY>H<N>.csv.
   me_survey_file       = "^me-survey-(\\d{2})H([12])\\.(xlsx|csv)$",
   me_survey_tab        = "All",
   me_survey_questions  = c(

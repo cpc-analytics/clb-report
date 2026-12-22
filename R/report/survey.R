@@ -1,5 +1,5 @@
 # Community Pulse Survey results. Requires config.R (rounds) and metrics.R.
-# Reads the minimised survey files from data/clean/survey/ (answer columns only,
+# Reads the minimised survey files from data/clean/ (answer columns only,
 # see ingest-data.R). Defines survey_results, a list with one entry per round.
 
 library(readr)
@@ -91,7 +91,7 @@ language_summary <- function(language) {
 # ---- Results per round -----------------------------------------------------
 
 read_survey <- function(rnd) {
-  path <- file.path(cfg$dir_clean, "survey", paste0(rnd$id, ".csv"))
+  path <- file.path(cfg$dir_clean, paste0(rnd$id, ".csv"))
   read_csv(path, col_types = cols(.default = "c"), show_col_types = FALSE) %>%
     mutate(across(everything(), trimws))
 }
@@ -130,7 +130,7 @@ survey_stats <- function(rnd) {
 # Only rounds whose clean file exists are read, so a forum without survey exports (such as UAT)
 # still renders; the Survey page then shows a note.
 survey_rounds_present <- Filter(
-  function(r) file.exists(file.path(cfg$dir_clean, "survey", paste0(r$id, ".csv"))),
+  function(r) file.exists(file.path(cfg$dir_clean, paste0(r$id, ".csv"))),
   cfg$survey_rounds
 )
 

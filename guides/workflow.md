@@ -8,7 +8,7 @@ Detail behind the README: inputs, each cycle, definitions and checks.
 |---|---|
 | `raw/` | every new file, as downloaded: forum queries, country files (`output_with_country….csv`), `pulse-survey-YYYY-MM.csv`, `me-survey-<YY>H<N>.xlsx`. The ingest script sorts them |
 | `clean/` | written by the ingest script |
-| `reference/` | `community-tags.csv`, `country-codes.xlsx` |
+| `reference/` | `community-tags.csv`, `country-codes.xlsx`, `domain-institutions.csv`, and the M&E data template (`me-data-template.xlsx`) |
 | `forum-stats/` | filled by the scripts: forum query downloads (`forum-daily-`, `communities-`, `kpi-history-YYYY-MM-DD.csv`) and GitHub counts (`github-YYYY-MM-DD.csv`). Counts only; only the newest file of each is kept |
 
 Surveys kept in `raw/survey/` are still found. The raw folder can also live outside the repository: set `CLB_RAW_DIR` to it.
@@ -56,7 +56,7 @@ Views and clones are not included: GitHub keeps them for 14 days and shows them 
 
 ## Manual inputs
 
-The data template (`reports/output/me-data-template.xlsx`, local only) is the list of every input of the report: its Read me says who provides each one, when, how to record it and what it feeds, and the other sheets are filled by hand. The report reads "Tool figures by quarter" (one row per tool, quarter and measure; rows without a value are skipped), "WordPress details by quarter" and "Events and webinars" (Engagement and reach, and the proposed activities led by communities of practice; events organised by "Collaboratory" are Secretariat events); the other sheets are not shown yet. Every new manual input gets a row in the Read me and, if it is filled by hand, its own sheet.
+The data template (`data/reference/me-data-template.xlsx`, local only) is the list of every input of the report: its Read me says who provides each one, when, how to record it and what it feeds, and the other sheets are filled by hand. The report reads "Tool figures by quarter" (one row per tool, quarter and measure; rows without a value are skipped), "WordPress details by quarter" and "Events and webinars" (Engagement and reach, and the proposed activities led by communities of practice; events organised by "Collaboratory" are Secretariat events); the other sheets are not shown yet. Every new manual input gets a row in the Read me and, if it is filled by hand, its own sheet.
 
 WordPress: Koko Analytics in WordPress admin, tracking since 22 January 2026 (Q1 2026 is partial). Each quarter, set Custom start and end dates to the quarter and fill:
 
@@ -128,7 +128,7 @@ All values are set in `R/shared/config.R`; the calculations are in `R/shared/met
 
 Baselines and targets are in `R/shared/config.R`; the page checks each baseline against the value of its quarter.
 
-**Manual data and survey.** Hand-collected M&E data is kept in `reports/output/me-data-template.xlsx` (local only). The M&E survey is not in the template: save each edition's export as it is in `data/raw/me-survey-<YY>H<N>.xlsx` (`26H2` = second half of 2026) and run the ingest script. It reads the `All` tab, keeps only the answer columns (found by the start of each question, `me_survey_questions` in `R/shared/config.R`) and writes `data/clean/survey/me-survey-<YY>H<N>.csv`; e-mail, name, contact and free-text columns are dropped, and it stops if a kept value looks like an e-mail address. Use `--delete-raw` to remove the export afterwards. Each edition also gets its own tab on the Survey page, newest first, with the same figures as the M&E page. The calculation rules are in Calculation details on the M&E page; the answers that count as less effort or time to insight are `me_insight_answers` in `R/shared/config.R`.
+**Manual data and survey.** Hand-collected M&E data is kept in `data/reference/me-data-template.xlsx` (local only). The M&E survey is not in the template: save each edition's export as it is in `data/raw/me-survey-<YY>H<N>.xlsx` (`26H2` = second half of 2026) and run the ingest script. It reads the `All` tab, keeps only the answer columns (found by the start of each question, `me_survey_questions` in `R/shared/config.R`) and writes `data/clean/me-survey-<YY>H<N>.csv`; e-mail, name, contact and free-text columns are dropped, and it stops if a kept value looks like an e-mail address. Use `--delete-raw` to remove the export afterwards. Each edition also gets its own tab on the Survey page, newest first, with the same figures as the M&E page. The calculation rules are in Calculation details on the M&E page; the answers that count as less effort or time to insight are `me_insight_answers` in `R/shared/config.R`.
 
 **Domain reference.** `Rscript scripts/domain-worklist.R` adds every e-mail domain of the latest `kpi-history` date to `data/reference/domain-institutions.csv` with a blank institution to fill in (pre-filled for well-known domains from `R/me/domain-seed.R`). Filled rows are never changed; blank rows are ignored.
 

@@ -1,7 +1,7 @@
-# M&E survey: reads the clean survey files (data/clean/survey/me-survey-<YY>H<N>.csv, written by
+# M&E survey: reads the clean survey files (data/clean/me-survey-<YY>H<N>.csv, written by
 # scripts/ingest-data.R) and calculates each survey KPI per edition.
 
-# One clean file per survey edition, data/clean/survey/me-survey-<YY>H<N>.csv, written by
+# One clean file per survey edition, data/clean/me-survey-<YY>H<N>.csv, written by
 # scripts/ingest-data.R from the export's "All" tab. It holds only the answer columns of
 # cfg$me_survey_questions (id, completed, member, nps, connection, collaborate, analytical, policy).
 
@@ -28,7 +28,7 @@ me_survey_answers <- function(df) {
 }
 
 # Every edition, one row per response with its edition. NULL without a clean survey file.
-read_me_surveys <- function(dir = file.path(cfg$dir_clean, "survey")) {
+read_me_surveys <- function(dir = cfg$dir_clean) {
   files <- list.files(dir, pattern = cfg$me_survey_file)
   files <- files[grepl("\\.csv$", files)]
   if (length(files) == 0) return(NULL)
