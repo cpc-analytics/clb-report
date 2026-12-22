@@ -6,7 +6,7 @@ Detail behind the README: inputs, each cycle, definitions and checks.
 
 | Folder | Content |
 |---|---|
-| `raw/` | every new file, as downloaded: forum queries, country files (`output_with_country….csv`), `pulse-survey-YYYY-MM.csv`, `me-survey-<YY>H<N>.xlsx`. The ingest script sorts them |
+| `raw/` | every new file, as downloaded: forum queries, country files (`output_with_country….csv`), `pulse-survey-YYYY-MM.csv`, `survey-<YY>H<N>.xlsx`. The ingest script sorts them |
 | `clean/` | written by the ingest script |
 | `reference/` | `community-tags.csv`, `country-codes.xlsx`, `domain-institutions.csv`, and the M&E data template (`me-data-template.xlsx`) |
 | `forum-stats/` | filled by the scripts: forum query downloads (`forum-daily-`, `communities-`, `kpi-history-YYYY-MM-DD.csv`) and GitHub counts (`github-YYYY-MM-DD.csv`). Counts only; only the newest file of each is kept |
@@ -128,7 +128,7 @@ All values are set in `R/shared/config.R`; the calculations are in `R/shared/met
 
 Baselines and targets are in `R/shared/config.R`; the page checks each baseline against the value of its quarter.
 
-**Manual data and survey.** Hand-collected M&E data is kept in `data/reference/me-data-template.xlsx` (local only). The M&E survey is not in the template: save each edition's export as it is in `data/raw/me-survey-<YY>H<N>.xlsx` (`26H2` = second half of 2026) and run the ingest script. It reads the `All` tab, keeps only the answer columns (found by the start of each question, `me_survey_questions` in `R/shared/config.R`) and writes `data/clean/me-survey-<YY>H<N>.csv`; e-mail, name, contact and free-text columns are dropped, and it stops if a kept value looks like an e-mail address. Use `--delete-raw` to remove the export afterwards. Each edition also gets its own tab on the Survey page, newest first, with the same figures as the M&E page. The calculation rules are in Calculation details on the M&E page; the answers that count as less effort or time to insight are `me_insight_answers` in `R/shared/config.R`.
+**Manual data and survey.** Hand-collected M&E data is kept in `data/reference/me-data-template.xlsx` (local only). The M&E survey is not in the template: save each edition's export as it is in `data/raw/survey-<YY>H<N>.xlsx` (`26H2` = second half of 2026) and run the ingest script. It reads the `All` tab, keeps only the answer columns (found by the start of each question, `me_survey_questions` in `R/shared/config.R`) and writes `data/clean/survey-<YY>H<N>.csv`; e-mail, name, contact and free-text columns are dropped, and it stops if a kept value looks like an e-mail address. Use `--delete-raw` to remove the export afterwards. Each edition also gets its own tab on the Survey page, newest first, with the same figures as the M&E page. The calculation rules are in Calculation details on the M&E page; the answers that count as less effort or time to insight are `me_insight_answers` in `R/shared/config.R`.
 
 **Domain reference.** `Rscript scripts/domain-worklist.R` adds every e-mail domain of the latest `kpi-history` date to `data/reference/domain-institutions.csv` with a blank institution to fill in (pre-filled for well-known domains from `R/me/domain-seed.R`). Filled rows are never changed; blank rows are ignored.
 

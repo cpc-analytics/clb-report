@@ -70,16 +70,16 @@ suppressMessages(move_forum_queries(raw_d, fs_d))
 stopifnot(readLines(file.path(fs_d, "kpi-history-2026-12-14.csv")) == "new",
           file.exists(file.path(raw_d, "kpi-history@x-y-2026-12-14.dcqresult.csv")))
 # surveys are found in the raw folder and its survey/ subfolder, once each
-file.create(file.path(raw_d, "survey", c("pulse-survey-2025-06.csv", "me-survey-26H2.xlsx")))
+file.create(file.path(raw_d, "survey", c("pulse-survey-2025-06.csv", "survey-26H2.xlsx")))
 stopifnot(identical(raw_exports("^pulse-survey-2025-06\\.csv$", raw_d), file.path(raw_d, "pulse-survey-2025-06.csv")),
-          identical(raw_exports(cfg$me_survey_file, raw_d), file.path(raw_d, "survey", "me-survey-26H2.xlsx")),
+          identical(raw_exports(cfg$me_survey_file, raw_d), file.path(raw_d, "survey", "survey-26H2.xlsx")),
           length(raw_exports("^nothing$", raw_d)) == 0)
 # clean surveys move up from the old survey/ subfolder, which is then removed; nothing is overwritten
 cl_d <- tempfile("clean"); dir.create(file.path(cl_d, "survey"), recursive = TRUE)
-writeLines("old", file.path(cl_d, "survey", "2025-06.csv")); writeLines("m", file.path(cl_d, "survey", "me-survey-26H2.csv"))
+writeLines("old", file.path(cl_d, "survey", "2025-06.csv")); writeLines("m", file.path(cl_d, "survey", "survey-26H2.csv"))
 writeLines("kept", file.path(cl_d, "2025-06.csv"))
 suppressMessages(flatten_clean_surveys(cl_d))
-stopifnot(readLines(file.path(cl_d, "2025-06.csv")) == "kept", file.exists(file.path(cl_d, "me-survey-26H2.csv")),
+stopifnot(readLines(file.path(cl_d, "2025-06.csv")) == "kept", file.exists(file.path(cl_d, "survey-26H2.csv")),
           identical(list.files(file.path(cl_d, "survey")), "2025-06.csv"))
 invisible(file.remove(file.path(cl_d, "survey", "2025-06.csv"))); flatten_clean_surveys(cl_d)
 stopifnot(!dir.exists(file.path(cl_d, "survey")))

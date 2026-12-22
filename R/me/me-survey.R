@@ -1,11 +1,11 @@
-# M&E survey: reads the clean survey files (data/clean/me-survey-<YY>H<N>.csv, written by
+# M&E survey: reads the clean survey files (data/clean/survey-<YY>H<N>.csv, written by
 # scripts/ingest-data.R) and calculates each survey KPI per edition.
 
-# One clean file per survey edition, data/clean/me-survey-<YY>H<N>.csv, written by
+# One clean file per survey edition, data/clean/survey-<YY>H<N>.csv, written by
 # scripts/ingest-data.R from the export's "All" tab. It holds only the answer columns of
 # cfg$me_survey_questions (id, completed, member, nps, connection, collaborate, analytical, policy).
 
-# Edition of a file name: "me-survey-26H2.csv" -> label "2026 H2", ends 31 Dec 2026
+# Edition of a file name: "survey-26H2.csv" -> label "2026 H2", ends 31 Dec 2026
 me_survey_edition <- function(file, pattern = cfg$me_survey_file) {
   m <- regmatches(file, regexec(pattern, file))[[1]]
   year <- 2000L + as.integer(m[2]); half <- as.integer(m[3])

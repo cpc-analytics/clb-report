@@ -54,7 +54,7 @@ check_survey_answers <- function(out, rnd) {
   invisible(out)
 }
 
-# M&E survey export (tab cfg$me_survey_tab of data/raw/me-survey-<YY>H<N>.xlsx): only the
+# M&E survey export (tab cfg$me_survey_tab of data/raw/survey-<YY>H<N>.xlsx): only the
 # answer columns in cfg$me_survey_questions, found by the start of the question and renamed. Every
 # other column (e-mail, name, contact, free text) is dropped here. Rows without an Id (guidance
 # lines) are dropped; the completion time is reduced to a date. Stops if a kept value looks like an

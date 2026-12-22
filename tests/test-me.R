@@ -612,12 +612,12 @@ clean_survey <- tibble(
 ans <- me_survey_answers(clean_survey)
 stopifnot(nrow(ans) == 5, identical(ans$nps, c(10L, 9L, 7L, 6L, 3L)), inherits(ans$completed, "Date"))
 r <- tryCatch(me_survey_answers(mutate(clean_survey, email = "x")), error = function(e) "blocked"); stopifnot(r == "blocked")
-stopifnot(identical(me_survey_edition("me-survey-26H2.csv")$edition, "2026 H2"),
-          me_survey_edition("me-survey-27H1.csv")$ends == d("2027-06-30"))
+stopifnot(identical(me_survey_edition("survey-26H2.csv")$edition, "2026 H2"),
+          me_survey_edition("survey-27H1.csv")$ends == d("2027-06-30"))
 # read from a folder of clean files; no file gives NULL
 sdir <- file.path(tempfile(), "survey"); dir.create(sdir, recursive = TRUE)
 stopifnot(is.null(read_me_surveys(sdir)))
-readr::write_csv(clean_survey, file.path(sdir, "me-survey-26H2.csv"))
+readr::write_csv(clean_survey, file.path(sdir, "survey-26H2.csv"))
 stopifnot(nrow(read_me_surveys(sdir)) == 5, unique(read_me_surveys(sdir)$edition) == "2026 H2")
 resp <- bind_rows(mutate(ans, edition = "2026 H2", ends = d("2026-12-31")))
 sv <- me_survey_summary(resp)

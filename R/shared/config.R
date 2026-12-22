@@ -100,11 +100,11 @@ cfg <- list(
   github_file    = "github",
   github_exclude = c(".github", "documentation", "b2c-custom-pages", "collaboratory-grepi-web",
                      "invite-collaborator-action"),
-  # M&E survey: one export per edition, saved as data/raw/me-survey-<YY>H<N>.xlsx (26H2 =
+  # M&E survey: one export per edition, saved as data/raw/survey-<YY>H<N>.xlsx (26H2 =
   # second half of 2026). Ingest reads the tab below and keeps only the answer columns, found by the
   # start of the question; e-mail, name, contact and free text never leave the raw file. The clean
-  # file is data/clean/me-survey-<YY>H<N>.csv.
-  me_survey_file       = "^me-survey-(\\d{2})H([12])\\.(xlsx|csv)$",
+  # file is data/clean/survey-<YY>H<N>.csv.
+  me_survey_file       = "^survey-(\\d{2})H([12])\\.(xlsx|csv)$",
   me_survey_tab        = "All",
   me_survey_questions  = c(
     id          = "Id",
@@ -124,7 +124,7 @@ cfg <- list(
   # Institutions are shown as "N+", rounded down to a multiple of this
   institutions_round_down_to = 50,
 
-  # Community Pulse Survey rounds. Column numbers refer to the raw export
+  # Community Survey rounds of 2025. Column numbers refer to the raw export
   # (header in row 1). Only these columns are kept at ingest; free-text and
   # identifying columns are dropped. language = NA means the export has no
   # language column, languages_note is then used as is.

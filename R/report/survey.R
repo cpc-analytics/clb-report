@@ -1,4 +1,4 @@
-# Community Pulse Survey results. Requires config.R (rounds) and metrics.R.
+# Community Survey results of the 2025 rounds. Requires config.R (rounds) and metrics.R.
 # Reads the minimised survey files from data/clean/ (answer columns only,
 # see ingest-data.R). Defines survey_results, a list with one entry per round.
 
@@ -153,11 +153,11 @@ me_survey_page_questions <- c(
   insight     = "Has engagement with Collaboratory improved your analytical work?",
   policy      = "Does participation in Collaboratory influence how you work to have more policy and response impact?")
 
-# The Pulse survey's answer colors (custom_palette): No orange, the middle answer brand blue, Yes dark blue
+# The 2025 rounds' answer colors (custom_palette): No orange, the middle answer brand blue, Yes dark blue
 me_survey_page_fills <- c(collab$cat1, collab$brand, collab$brand_stronger)
 
 # Tab label of an edition: its closing month, "June 2026" (H1) or "December 2026" (H2), like the
-# Pulse rounds, whenever the answers came in
+# 2025 rounds, whenever the answers came in
 me_edition_tab_label <- function(responses, edition) {
   format(responses$ends[responses$edition == edition][1], "%B %Y")
 }
@@ -169,8 +169,8 @@ me_edition_tab <- function(responses, summary, edition) {
   cat("## ", me_edition_tab_label(responses, edition), "\n\n", sep = "")
   cat(sprintf("**%d responses** received", s$responses),
       if (s$non_members > 0) sprintf(", %d of them from non-members", s$non_members), ". ",
-      "From this round on, the survey follows the M&E framework, with other questions than the ",
-      "Community Pulse Survey.\n\n", sep = "")
+      "Since the second half of 2026, the survey follows the M&E framework, with other questions than ",
+      "in 2025.\n\n", sep = "")
   cat(sprintf("Collaboratory's **Net Promoter Score: %s** \u2014 Promoters (%s%%), Passives (%s%%), Detractors (%s%%).\n\n",
               round(s$nps), round(s$promoters, 1), round(passives, 1), round(s$detractors, 1)))
   r <- responses[responses$edition == edition, ]
