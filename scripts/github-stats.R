@@ -98,6 +98,7 @@ if (sys.nframe() == 0) {
   out <- github_counts()
   stop_if_identifiers(out, "GitHub counts")
   path <- file.path(cfg$dir_forum_stats, sprintf("%s-%s.csv", cfg$github_file, format(Sys.Date())))
+  dir.create(cfg$dir_forum_stats, recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(out, path)
   cat(sprintf("%s: %d rows, %d dates (counts only).\n", path, nrow(out), n_distinct(out$date)))
 }

@@ -2,7 +2,8 @@
 # than one script lives here so that definitions cannot drift between pages.
 
 cfg <- list(
-  # Folders. Raw exports stay in data/raw/; everything else reads data/clean/ (written by ingest-data.R).
+  # Folders. Every new file goes into data/raw/; ingest-data.R sorts it into data/clean/ and
+  # data/forum-stats/, which everything else reads.
   # Set CLB_RAW_DIR to keep raw exports outside the repository folder.
   dir_raw    = Sys.getenv("CLB_RAW_DIR", unset = here::here("data", "raw")),
   dir_clean  = here::here("data", "clean"),
@@ -25,8 +26,8 @@ cfg <- list(
     "PS_Community" = 71, "RSV_Surveillance" = 54
   ),
 
-  # Forum queries (queries/*.sql), downloaded into data/forum-stats/ as <name>-YYYY-MM-DD.csv;
-  # the newest file of each is used
+  # Forum queries (queries/*.sql), downloaded into data/raw/ and moved by ingest to
+  # data/forum-stats/<name>-YYYY-MM-DD.csv; the newest file of each is used
   forum_queries = c(
     daily       = "forum-daily",   # signups, topics, posts, likes, files and links per day
     communities = "communities",   # categories with parents and all-time activity
@@ -99,7 +100,7 @@ cfg <- list(
   github_file    = "github",
   github_exclude = c(".github", "documentation", "b2c-custom-pages", "collaboratory-grepi-web",
                      "invite-collaborator-action"),
-  # M&E survey: one export per edition, saved as data/raw/survey/me-survey-<YY>H<N>.xlsx (26H2 =
+  # M&E survey: one export per edition, saved as data/raw/me-survey-<YY>H<N>.xlsx (26H2 =
   # second half of 2026). Ingest reads the tab below and keeps only the answer columns, found by the
   # start of the question; e-mail, name, contact and free text never leave the raw file. The clean
   # file is data/clean/survey/me-survey-<YY>H<N>.csv.

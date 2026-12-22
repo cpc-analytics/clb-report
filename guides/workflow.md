@@ -6,25 +6,25 @@ Detail behind the README: inputs, each cycle, definitions and checks.
 
 | Folder | Content |
 |---|---|
-| `raw/` | exports: country files, `survey/pulse-survey-YYYY-MM.csv`, `survey/me-survey-<YY>H<N>.xlsx` |
+| `raw/` | every new file, as downloaded: forum queries, country files (`output_with_country….csv`), `pulse-survey-YYYY-MM.csv`, `me-survey-<YY>H<N>.xlsx`. The ingest script sorts them |
 | `clean/` | written by the ingest script |
 | `reference/` | `community-tags.csv`, `country-codes.xlsx` |
-| `forum-stats/` | forum query downloads (`forum-daily-`, `communities-`, `kpi-history-YYYY-MM-DD.csv`) and GitHub counts (`github-YYYY-MM-DD.csv`). Counts only; only the newest file of each is kept |
+| `forum-stats/` | filled by the scripts: forum query downloads (`forum-daily-`, `communities-`, `kpi-history-YYYY-MM-DD.csv`) and GitHub counts (`github-YYYY-MM-DD.csv`). Counts only; only the newest file of each is kept |
 
-Raw exports can also live outside the repository: set `CLB_RAW_DIR` to that folder.
+Surveys kept in `raw/survey/` are still found. The raw folder can also live outside the repository: set `CLB_RAW_DIR` to it.
 
 ## Each report cycle
 
-1. Run the three forum queries in Data Explorer and download the results into `data/forum-stats/` (see Forum queries below).
+1. Run the three forum queries in Data Explorer and download the results into `data/raw/` (see Forum queries below).
 2. Count the GitHub repositories: `Rscript scripts/github-stats.R` (see GitHub below).
-3. Update the other inputs when they change: country file, surveys, the M&E data template.
+3. Update the other inputs when they change: country file and surveys (into `data/raw/`), the M&E data template.
 4. Build the clean files:
 
    ```bash
    Rscript scripts/ingest-data.R
    ```
 
-   Options: `--force` rebuilds every clean file, `--delete-raw` removes raw files once ingested. The script also renames fresh forum query downloads and **deletes older forum query files**, keeping the newest of each type. It prints file names and row counts only.
+   Options: `--force` rebuilds every clean file, `--delete-raw` removes raw files once ingested. The script also moves fresh forum query downloads to `data/forum-stats/` and **deletes older forum query files**, keeping the newest of each type. It prints file names and row counts only.
 5. Preview the site locally and check every page, then stop the preview (Ctrl+C):
 
    ```bash
@@ -72,7 +72,7 @@ The report works out pageviews per visitor and shows all of these, with the late
 
 ## Forum queries
 
-Three Data Explorer queries, SQL in `queries/`. Save each in Data Explorer under the name of its file (without `.sql`), run it, and download the result into `data/forum-stats/`; the ingest script renames it to `<name>-YYYY-MM-DD.csv`. They return counts only, no member data.
+Three Data Explorer queries, SQL in `queries/`. Save each in Data Explorer under the name of its file (without `.sql`), run it, and download the result into `data/raw/`; the ingest script moves it to `data/forum-stats/<name>-YYYY-MM-DD.csv`. They return counts only, no member data.
 
 | Query | Columns | Used for |
 |---|---|---|
@@ -128,7 +128,7 @@ All values are set in `R/shared/config.R`; the calculations are in `R/shared/met
 
 Baselines and targets are in `R/shared/config.R`; the page checks each baseline against the value of its quarter.
 
-**Manual data and survey.** Hand-collected M&E data is kept in `reports/output/me-data-template.xlsx` (local only). The M&E survey is not in the template: save each edition's export as it is in `data/raw/survey/me-survey-<YY>H<N>.xlsx` (`26H2` = second half of 2026) and run the ingest script. It reads the `All` tab, keeps only the answer columns (found by the start of each question, `me_survey_questions` in `R/shared/config.R`) and writes `data/clean/survey/me-survey-<YY>H<N>.csv`; e-mail, name, contact and free-text columns are dropped, and it stops if a kept value looks like an e-mail address. Use `--delete-raw` to remove the export afterwards. Each edition also gets its own tab on the Survey page, newest first, with the same figures as the M&E page. The calculation rules are in Calculation details on the M&E page; the answers that count as less effort or time to insight are `me_insight_answers` in `R/shared/config.R`.
+**Manual data and survey.** Hand-collected M&E data is kept in `reports/output/me-data-template.xlsx` (local only). The M&E survey is not in the template: save each edition's export as it is in `data/raw/me-survey-<YY>H<N>.xlsx` (`26H2` = second half of 2026) and run the ingest script. It reads the `All` tab, keeps only the answer columns (found by the start of each question, `me_survey_questions` in `R/shared/config.R`) and writes `data/clean/survey/me-survey-<YY>H<N>.csv`; e-mail, name, contact and free-text columns are dropped, and it stops if a kept value looks like an e-mail address. Use `--delete-raw` to remove the export afterwards. Each edition also gets its own tab on the Survey page, newest first, with the same figures as the M&E page. The calculation rules are in Calculation details on the M&E page; the answers that count as less effort or time to insight are `me_insight_answers` in `R/shared/config.R`.
 
 **Domain reference.** `Rscript scripts/domain-worklist.R` adds every e-mail domain of the latest `kpi-history` date to `data/reference/domain-institutions.csv` with a blank institution to fill in (pre-filled for well-known domains from `R/me/domain-seed.R`). Filled rows are never changed; blank rows are ignored.
 

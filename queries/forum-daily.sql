@@ -1,5 +1,5 @@
 -- Data Explorer query "forum-daily": forum activity per day, counts only, no member data.
--- Download the result into data/forum-stats/ (the ingest script renames it).
+-- Download the result into data/raw/ (the ingest script moves it to data/forum-stats/).
 -- Columns: day, measure, count. Measures:
 --   signups         accounts created (system accounts excluded)
 --   topics          topics created

@@ -27,7 +27,7 @@ me_editions  <- if (is.null(me_summary)) character(0) else rev(me_summary$editio
 #| results: asis
 if (is.null(jun) || is.null(dec)) {
   cat("### Community Pulse Survey\n\nSurvey results are not available in this environment yet ",
-      "(no survey export found in `data/raw/survey/`).")
+      "(no survey export found in `data/raw/`).")
   knitr::knit_exit()
 }
 ```

@@ -1,12 +1,13 @@
-# Ingest step: turns raw exports (country files, surveys) into the minimised files the report reads,
-# and renames forum query downloads.
+# Ingest step: every new file goes into data/raw/. This script moves the forum query downloads to
+# data/forum-stats/ and turns the other exports (country files, surveys) into the minimised files the
+# report reads.
 #
 # Run after saving new files, before rendering anything:
 #   Rscript scripts/ingest-data.R               # new files only
 #   Rscript scripts/ingest-data.R --force       # rebuild every clean file
 #   Rscript scripts/ingest-data.R --delete-raw  # also delete raw files once ingested
 #
-# Raw exports (data/raw/, or CLB_RAW_DIR) are read here and nowhere else. Only the columns the
+# data/raw/ (or CLB_RAW_DIR) is read here and nowhere else. Only the columns the
 # report needs are carried over.
 
 source(here::here("R", "shared", "config.R"))
@@ -53,7 +54,7 @@ check_survey_answers <- function(out, rnd) {
   invisible(out)
 }
 
-# M&E survey export (tab cfg$me_survey_tab of data/raw/survey/me-survey-<YY>H<N>.xlsx): only the
+# M&E survey export (tab cfg$me_survey_tab of data/raw/me-survey-<YY>H<N>.xlsx): only the
 # answer columns in cfg$me_survey_questions, found by the start of the question and renamed. Every
 # other column (e-mail, name, contact, free text) is dropped here. Rows without an Id (guidance
 # lines) are dropped; the completion time is reduced to a date. Stops if a kept value looks like an
@@ -129,12 +130,13 @@ ingest_files <- function(files, out_path, read_fn, fn, force, label) {
 }
 
 
-# Standard name (<query>-YYYY-MM-DD.csv) for a forum query download in data/forum-stats/, such as
-# kpi-history@collaboratory-who-int-2026-12-14.dcqresult.csv, or NA if not recognised.
+# Standard name (<query>-YYYY-MM-DD.csv) for a forum query download, such as
+# kpi-history@collaboratory-who-int-2026-12-14.dcqresult.csv, or NA if not recognised. A file that
+# already has the standard name keeps it.
 # The query names are cfg$forum_queries.
 forum_query_name <- function(file) {
   for (query in cfg$forum_queries) {
-    m <- str_match(file, paste0("^", query, "@.*-(\\d{4}-\\d{2}-\\d{2})\\.dcqresult\\.csv$"))
+    m <- str_match(file, paste0("^", query, "(?:@.*)?-(\\d{4}-\\d{2}-\\d{2})(?:\\.dcqresult)?\\.csv$"))
     if (!is.na(m[1, 1])) return(sprintf("%s-%s.csv", query, m[1, 2]))
   }
   NA_character_
@@ -161,6 +163,39 @@ rename_downloads <- function(dir, name_fn, label) {
 # Renames freshly downloaded forum query results to the names R/shared/read-data.R expects
 standardize_forum_queries <- function(dir = cfg$dir_forum_stats) rename_downloads(dir, forum_query_name, "forum query")
 
+# Moves the forum query downloads in `from` to `to`, under their standard names. Never overwrites an
+# existing file; every other file is left where it is.
+move_forum_queries <- function(from = cfg$dir_raw, to = cfg$dir_forum_stats) {
+  files <- list.files(from, pattern = "\\.csv$")
+  new   <- vapply(files, forum_query_name, character(1), USE.NAMES = FALSE)
+  files <- files[!is.na(new)]
+  new   <- new[!is.na(new)]
+  moved <- character(0)
+  dir.create(to, recursive = TRUE, showWarnings = FALSE)
+  for (i in seq_along(files)) {
+    if (file.exists(file.path(to, new[i]))) {
+      message("forum query: ", files[i], " not moved, ", new[i], " already exists in ", basename(to), "/")
+      next
+    }
+    # copy, then remove: a rename fails when `from` is on another disk
+    if (!file.copy(file.path(from, files[i]), file.path(to, new[i]), copy.date = TRUE)) {
+      stop("Could not copy ", files[i], " to ", to, call. = FALSE)
+    }
+    file.remove(file.path(from, files[i]))
+    message("forum query: ", files[i], " -> ", basename(to), "/", new[i])
+    moved <- c(moved, new[i])
+  }
+  invisible(moved)
+}
+
+# Full paths of the exports in the raw folder that match `pattern`. Its survey/ subfolder is read
+# too; a file present in both is taken from the raw folder itself.
+raw_exports <- function(pattern, dir = cfg$dir_raw) {
+  files <- unlist(lapply(c(dir, file.path(dir, "survey")), list.files, pattern = pattern, full.names = TRUE))
+  files <- as.character(files)
+  files[!duplicated(basename(files))]
+}
+
 # Forum query downloads are cumulative, not snapshots: the newest file of each
 # kind holds everything the older ones do. Keeps the newest (by the date in the name), removes
 # the rest, and returns the removed file names. `kinds` are the file name starts.
@@ -181,12 +216,16 @@ prune_superseded <- function(dir, kinds, label) {
 }
 
 ingest_all <- function(force = FALSE, delete_raw = FALSE) {
+  if (!dir.exists(cfg$dir_raw)) {
+    if (nzchar(Sys.getenv("CLB_RAW_DIR"))) stop("Raw folder not found: ", cfg$dir_raw, call. = FALSE)
+    dir.create(cfg$dir_raw, recursive = TRUE)
+  }
   standardize_forum_queries()
+  move_forum_queries()
   prune_superseded(cfg$dir_forum_stats, c(cfg$forum_queries, cfg$github_file), "forum query")
-  if (!dir.exists(cfg$dir_raw)) stop("Raw folder not found: ", cfg$dir_raw, call. = FALSE)
   ingested <- character(0)
 
-  geo <- list.files(cfg$dir_raw, pattern = "^output_with_country(_\\d{4}_q[1-4]|_q[1-4])?\\.csv$", full.names = TRUE)
+  geo <- raw_exports("^output_with_country(_\\d{4}_q[1-4]|_q[1-4])?\\.csv$")
   ingested <- c(ingested, ingest_files(
     geo,
     out_path = function(f) file.path(cfg$dir_clean, sub("^output_with_country", "geo-country", basename(f))),
@@ -195,8 +234,8 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
     force = force, label = "geo"))
 
   for (rnd in cfg$survey_rounds) {
-    f <- file.path(cfg$dir_raw, "survey", rnd$raw)
-    if (!file.exists(f)) {
+    f <- raw_exports(paste0("^", str_escape(rnd$raw), "$"))
+    if (length(f) == 0) {
       message("survey: ", rnd$raw, " not found, skipped")
       next
     }
@@ -209,7 +248,7 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
       force = force, label = "survey"))
   }
 
-  me_survey <- list.files(file.path(cfg$dir_raw, "survey"), pattern = cfg$me_survey_file, full.names = TRUE)
+  me_survey <- raw_exports(cfg$me_survey_file)
   me_survey <- me_survey[grepl("\\.xlsx$", me_survey)]
   ingested <- c(ingested, ingest_files(
     me_survey,

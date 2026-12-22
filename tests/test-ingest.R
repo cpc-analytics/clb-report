@@ -55,7 +55,25 @@ stopifnot(!needs_ingest(src, dst))
 # download names are standardised
 stopifnot(identical(forum_query_name("kpi-history@collaboratory-who-int-2026-12-14.dcqresult.csv"), "kpi-history-2026-12-14.csv"),
           identical(forum_query_name("forum-daily@x-y-2026-12-14.dcqresult.csv"), "forum-daily-2026-12-14.csv"),
+          identical(forum_query_name("communities-2026-12-14.csv"), "communities-2026-12-14.csv"),
           is.na(forum_query_name("repositories.csv")), is.na(forum_query_name("topics-261020-092144.csv")))
+# forum query downloads move out of the raw folder; other files stay, nothing is overwritten
+raw_d <- tempfile("raw"); dir.create(file.path(raw_d, "survey"), recursive = TRUE); fs_d <- tempfile("forum-stats")
+writeLines("new", file.path(raw_d, "kpi-history@x-y-2026-12-14.dcqresult.csv"))
+file.create(file.path(raw_d, c("communities-2026-12-14.csv", "output_with_country.csv", "pulse-survey-2025-06.csv")))
+suppressMessages(move_forum_queries(raw_d, fs_d))
+stopifnot(setequal(list.files(fs_d), c("kpi-history-2026-12-14.csv", "communities-2026-12-14.csv")),
+          readLines(file.path(fs_d, "kpi-history-2026-12-14.csv")) == "new",
+          setequal(list.files(raw_d), c("output_with_country.csv", "pulse-survey-2025-06.csv", "survey")))
+writeLines("again", file.path(raw_d, "kpi-history@x-y-2026-12-14.dcqresult.csv"))
+suppressMessages(move_forum_queries(raw_d, fs_d))
+stopifnot(readLines(file.path(fs_d, "kpi-history-2026-12-14.csv")) == "new",
+          file.exists(file.path(raw_d, "kpi-history@x-y-2026-12-14.dcqresult.csv")))
+# surveys are found in the raw folder and its survey/ subfolder, once each
+file.create(file.path(raw_d, "survey", c("pulse-survey-2025-06.csv", "me-survey-26H2.xlsx")))
+stopifnot(identical(raw_exports("^pulse-survey-2025-06\\.csv$", raw_d), file.path(raw_d, "pulse-survey-2025-06.csv")),
+          identical(raw_exports(cfg$me_survey_file, raw_d), file.path(raw_d, "survey", "me-survey-26H2.xlsx")),
+          length(raw_exports("^nothing$", raw_d)) == 0)
 # only the newest file of each kind is kept; other files are left alone
 d <- file.path(tempfile("prune")); dir.create(d)
 file.create(file.path(d, c("posts-2026-10-06.csv", "posts-2026-10-27.csv", "posts-2026-10-20.csv",

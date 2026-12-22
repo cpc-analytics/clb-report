@@ -17,12 +17,12 @@ Then copy the local `data/` folder (and `reports/output/me-data-template.xlsx`) 
 
 Each report cycle:
 
-1. In the forum's Data Explorer, run `kpi-history`, `forum-daily` and `communities` and download each result into `data/forum-stats/`.
+1. In the forum's Data Explorer, run `kpi-history`, `forum-daily` and `communities` and download each result into `data/raw/`.
 2. Then:
 
 ```bash
 Rscript scripts/github-stats.R     # GitHub counts
-Rscript scripts/ingest-data.R      # renames the downloads, builds the clean files
+Rscript scripts/ingest-data.R      # sorts the downloads, builds the clean files
 quarto preview                     # check every page, then Ctrl+C
 quarto publish gh-pages            # renders and publishes the site
 ```

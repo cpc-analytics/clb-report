@@ -287,7 +287,7 @@ me_header <- function(quarter, file_title, excel = NULL) {
 me_metric_resources <- function(res) {
   if (is.null(res)) {
     m <- me_metric(me_specs$resources_shared, unit = "files and links shared in the quarter", status = "Awaiting data")
-    m$note <- "A Discourse query is ready: run queries/forum-daily.sql in the forum's Data Explorer and download the result into data/forum-stats/."
+    m$note <- "A Discourse query is ready: run queries/forum-daily.sql in the forum's Data Explorer and download the result into data/raw/, then run scripts/ingest-data.R."
     return(m)
   }
   row <- slice_tail(res, n = 1)
