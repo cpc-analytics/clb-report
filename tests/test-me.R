@@ -61,7 +61,7 @@ cc <- tibble(COUNTRY = c("A", "B", "C", "D", "E", "F"), ISO3 = c("AAA", "BBB", "
              who_region = c("AFR", "AMR", "EMR", "EUR", "SEAR", "WPR"))
 # 100 located members: AFR 40, AMR 30, EMR 5, EUR 20, SEAR 5, WPR 0; plus 7 without a country
 geo_rows <- c(rep("A", 40), rep("B", 30), rep("C", 5), rep("D", 20), rep("E", 5), rep(NA, 7))
-geo_reader <- function(path) tibble(country = geo_rows)
+geo_reader <- function(path) count(tibble(country = geo_rows), country, name = "members")
 
 dir <- tempfile(); dir.create(dir)
 quarters_geo <- qs[qs$status != "open", ]

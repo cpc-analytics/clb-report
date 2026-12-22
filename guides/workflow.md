@@ -7,7 +7,7 @@ Detail behind the README: inputs, each cycle, definitions and checks.
 | Folder | Content |
 |---|---|
 | `raw/` | every new file, as downloaded: forum queries, country files (`output_with_country….csv`), `pulse-survey-YYYY-MM.csv`, `survey-<YY>H<N>.xlsx`. The ingest script sorts them |
-| `clean/` | written by the ingest script |
+| `clean/` | written by the ingest script. `geo-country.csv` has one row per country with its number of members |
 | `reference/` | `community-tags.csv`, `country-codes.xlsx`, `domain-institutions.csv`, and the M&E data template (`me-data-template.xlsx`) |
 | `forum-stats/` | filled by the scripts: forum query downloads (`forum-daily-`, `communities-`, `kpi-history-YYYY-MM-DD.csv`) and GitHub counts (`github-YYYY-MM-DD.csv`). Counts only; only the newest file of each is kept |
 

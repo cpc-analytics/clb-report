@@ -235,32 +235,32 @@ institution_summary <- function(domains) {
   )
 }
 
-# Country counts and WHO region summary from the country-per-member file
-# (column `country`) joined to the region lookup (COUNTRY, ISO3, who_region).
-summarise_geo <- function(ip, country_codes) {
-  ip <- ip %>%
+# Country counts and WHO region summary from the country file (one row per country: `country`,
+# `members`) joined to the region lookup (COUNTRY, ISO3, who_region).
+summarise_geo <- function(countries, country_codes) {
+  countries <- countries %>%
     rename(COUNTRY = country) %>%
     left_join(country_codes, by = "COUNTRY") %>%
     rename(iso_3_code = ISO3)
 
-  with_region <- ip %>% filter(!is.na(COUNTRY), !is.na(who_region))
+  with_region <- countries %>% filter(!is.na(COUNTRY), !is.na(who_region))
 
   countries_per_region <- with_region %>%
     distinct(COUNTRY, who_region) %>%
     count(who_region, name = "n_countries")
   members_per_region <- with_region %>%
-    count(who_region, name = "n_members")
+    count(who_region, wt = members, name = "n_members")
 
   list(
-    ip             = ip,
+    countries      = countries,
     n_countries    = n_distinct(with_region$COUNTRY),
     n_regions      = n_distinct(with_region$who_region),
     region_summary = full_join(countries_per_region, members_per_region, by = "who_region") %>%
       arrange(desc(n_members)),
-    user_counts    = ip %>%
+    user_counts    = countries %>%
       filter(!is.na(iso_3_code)) %>%
       group_by(iso_3_code, COUNTRY) %>%
-      summarise(user_count = n(), .groups = "drop")
+      summarise(user_count = sum(members), .groups = "drop")
   )
 }
 

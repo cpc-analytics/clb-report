@@ -1,5 +1,5 @@
 # Geography helpers: country counts and the map layers.
-# The country-per-member file carries country only (see ingest-data.R).
+# The country file has one row per country with its number of members (see ingest-data.R).
 
 library(readr)
 
@@ -20,8 +20,11 @@ geo_path <- function(quarter = NULL) {
 
 read_geo <- function(path) {
   df <- read_csv(path, show_col_types = FALSE)
-  stop_if_unexpected(df, "country", basename(path))
-  df
+  stop_if_unexpected(df, c("country", "members"), basename(path))
+  if (!"members" %in% names(df)) {
+    stop(basename(path), " has no member counts. Run scripts/ingest-data.R to update it.", call. = FALSE)
+  }
+  df %>% mutate(members = as.integer(members))
 }
 
 # Countries and regions of the latest country file, with the map points: what the Overview and the

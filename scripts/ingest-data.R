@@ -87,10 +87,11 @@ minimize_me_survey <- function(raw, what = "survey") {
   out
 }
 
-# Country-per-member file: country only
+# Country file: one row per country with its number of members, largest first. Members whose country
+# is not known stay in one row of their own ("-" or empty)
 minimize_geo <- function(raw) {
   if (!"country" %in% names(raw)) stop("Geo file has no 'country' column.", call. = FALSE)
-  raw %>% select(country)
+  raw %>% count(country, name = "members", sort = TRUE)
 }
 
 # ---- File handling ---------------------------------------------------------
@@ -209,6 +210,20 @@ flatten_clean_surveys <- function(dir = cfg$dir_clean) {
   invisible(moved)
 }
 
+# Country files in `dir` from before they held counts (one row per member, column country only) are
+# rewritten as counts. They keep their date, so the raw file is not read again.
+count_old_geo <- function(dir = cfg$dir_clean) {
+  for (f in list.files(dir, pattern = "^geo-country.*\\.csv$", full.names = TRUE)) {
+    old <- read_csv(f, show_col_types = FALSE)
+    if (!identical(names(old), "country")) next
+    date <- file.mtime(f)
+    new <- minimize_geo(old)
+    write_clean(new, f)
+    Sys.setFileTime(f, date)
+    message("geo: ", basename(f), " now has one row per country (", nrow(new), " rows)")
+  }
+}
+
 # Forum query downloads are cumulative, not snapshots: the newest file of each
 # kind holds everything the older ones do. Keeps the newest (by the date in the name), removes
 # the rest, and returns the removed file names. `kinds` are the file name starts.
@@ -237,6 +252,7 @@ ingest_all <- function(force = FALSE, delete_raw = FALSE) {
   move_forum_queries()
   prune_superseded(cfg$dir_forum_stats, c(cfg$forum_queries, cfg$github_file), "forum query")
   flatten_clean_surveys()
+  count_old_geo()
   ingested <- character(0)
 
   geo <- raw_exports("^output_with_country(_\\d{4}_q[1-4]|_q[1-4])?\\.csv$")

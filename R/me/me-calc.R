@@ -233,7 +233,7 @@ me_geo_files <- function(quarters, dir = cfg$dir_clean) {
 
 # Members per WHO region for each quarter that has a country file, one row per region.
 #   located    members whose country maps to a region (the denominator, as on the Representation page)
-#   unlocated  rows in the file without a region
+#   unlocated  members in the file without a region
 #   share      percent of located members
 # `files` comes from me_geo_files(); `country_codes` from read_country_codes().
 me_region_values <- function(files, country_codes, reader = read_geo) {
@@ -247,7 +247,7 @@ me_region_values <- function(files, country_codes, reader = read_geo) {
     members[is.na(members)] <- 0L
     tibble(quarter = have$quarter[i], source = have$source[i], region = regions,
            members = members, located = sum(members),
-           unlocated = nrow(g$ip) - sum(members),
+           unlocated = sum(g$countries$members) - sum(members),
            share = if (sum(members) > 0) members / sum(members) * 100 else NA_real_)
   }))
 }

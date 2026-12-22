@@ -83,7 +83,7 @@ stopifnot(nrow(gm) == 10, sum(gm$group_names == "a;b", na.rm = TRUE) == 2, sum(i
           is.null(group_members(h, as.Date("2026-01-01"))))
 
 # geo
-ip <- tibble(country = c("A","A","B","C",NA))
+ip <- tibble(country = c("A","B","C",NA), members = c(2L,1L,1L,1L))
 cc <- tibble(COUNTRY = c("A","B","C"), ISO3 = c("AAA","BBB","CCC"), who_region = c("R1","R1",NA))
 g <- summarise_geo(ip, cc)
 stopifnot(g$n_countries == 2, g$n_regions == 1, g$region_summary$n_members == 3, nrow(g$user_counts) == 3)

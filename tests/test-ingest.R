@@ -7,7 +7,8 @@ r <- tryCatch(stop_if_identifiers(tibble(email = "x")), error = function(e) "blo
 sv <- tibble(a = c("h", "1", "2"), b = c("h","x","y"), c = c("h","1","2"), d=c("h","1","2"), e=c("h","1","2"), f=c("h","en","fr"), g=c("Sat","Very satisfied","Neutral"),
              h = c("Rec","Very likely","Neutral"), i=c("n","Yes","No"), j=c("a","Yes","No"), k=c("e","Yes","No"), l=c("ac","Yes","No"), m=c("kn","Yes","No"), n=c("in","Yes","No"))
 s <- minimize_survey(sv, cfg$survey_rounds[[2]]); stopifnot(names(s)[1] == "Language", nrow(s) == 2)
-stopifnot(identical(names(minimize_geo(tibble(ip = "1.2.3.4", country = "X"))), "country"))
+geo_c <- minimize_geo(tibble(ip = "1.2.3.4", country = c("X", "Y", "X", "-", NA)))
+stopifnot(identical(names(geo_c), c("country", "members")), geo_c$country[1] == "X", geo_c$members[1] == 2, sum(geo_c$members) == 5)
 # M&E survey (All tab): answer columns found by the start of the question; e-mail, name, contact
 # and free text dropped; guidance rows dropped; completion time reduced to a date
 me_heads <- c("Id", "Start time", "Completion time", "Email", "Name", "Language",
@@ -83,6 +84,13 @@ stopifnot(readLines(file.path(cl_d, "2025-06.csv")) == "kept", file.exists(file.
           identical(list.files(file.path(cl_d, "survey")), "2025-06.csv"))
 invisible(file.remove(file.path(cl_d, "survey", "2025-06.csv"))); flatten_clean_surveys(cl_d)
 stopifnot(!dir.exists(file.path(cl_d, "survey")))
+# country files with one row per member are rewritten as counts, once, and keep their date
+write_csv(tibble(country = c("X", "Y", "X", "-")), file.path(cl_d, "geo-country.csv"))
+Sys.setFileTime(file.path(cl_d, "geo-country.csv"), as.POSIXct("2026-12-01")); suppressMessages(count_old_geo(cl_d))
+geo_f <- readLines(file.path(cl_d, "geo-country.csv")); count_old_geo(cl_d)
+stopifnot(identical(geo_f, c("country,members", "X,2", "-,1", "Y,1")),
+          identical(geo_f, readLines(file.path(cl_d, "geo-country.csv"))),
+          file.mtime(file.path(cl_d, "geo-country.csv")) == as.POSIXct("2026-12-01"))
 # only the newest file of each kind is kept; other files are left alone
 d <- file.path(tempfile("prune")); dir.create(d)
 file.create(file.path(d, c("posts-2026-10-06.csv", "posts-2026-10-27.csv", "posts-2026-10-20.csv",
